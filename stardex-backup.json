@@ -1,0 +1,124 @@
+{
+  "app": "stardex",
+  "version": 1,
+  "exportedAt": "2026-12-28T22:53:32.728Z",
+  "data": {
+    "updates": [
+      {
+        "date": "12/28/26",
+        "text": "fixing issues & adding creator/OC photo tools"
+      },
+      {
+        "date": "12/28/26",
+        "text": "update 1 (decor, etc)"
+      },
+      {
+        "date": "12/28/26",
+        "text": "site creation"
+      }
+    ],
+    "lore": [
+      {
+        "id": "ch-1",
+        "category": "Canon Lore",
+        "num": "ENTRY.01",
+        "title": "The Fracture of the First Moon",
+        "cw": "Night, Mystery",
+        "readTime": "3 min read",
+        "body": "Before the archive opened, a quiet tide washed over the observatory glass.",
+        "image": "",
+        "imageName": ""
+      },
+      {
+        "id": "ch-2",
+        "category": "AU",
+        "num": "AU.01",
+        "title": "Starfall AU — Rain on Noctis-09",
+        "summary": "Warm tea, neon reflections, and stories traded after midnight.",
+        "cw": "Slice of Life",
+        "readTime": "4 min read",
+        "body": "Warm tea, neon reflections, and stories traded after midnight.",
+        "image": "",
+        "imageName": ""
+      }
+    ],
+    "todo": [
+      {
+        "text": "draw Ayumi reference sheet",
+        "done": false
+      },
+      {
+        "text": "write ENTRY.03 chapter",
+        "done": false
+      },
+      {
+        "text": "organize AU character tags",
+        "done": true
+      }
+    ],
+    "ocs": [
+      {
+        "id": "oc-ayumi",
+        "name": "Ayumi",
+        "age": "17",
+        "category": "Main",
+        "pronouns": "she/her",
+        "role": "Main OC",
+        "shortDesc": "Quiet observer of the midnight archive.",
+        "bio": "Calm, observant, and guarded beneath a quiet midnight facade.",
+        "loreResume": "Linked to the fracture of the first moon and the silent library logs.",
+        "more": "Likes: black tea, rain on glass, star charts. Trivia: rarely blinks first.",
+        "relations": [
+          {
+            "name": "Feh",
+            "label": "companion / AU"
+          }
+        ],
+        "image": "",
+        "moodboards": [],
+        "outfits": []
+      },
+      {
+        "id": "oc-feh",
+        "name": "Feh",
+        "age": "???",
+        "category": "AU",
+        "pronouns": "she/they",
+        "role": "Sona / AU",
+        "shortDesc": "Starry-eyed companion from side timelines.",
+        "bio": "Starry-eyed companion from the Moonlight.X side archives.",
+        "loreResume": "Carries spare ribbons and backup memory tapes across AUs.",
+        "more": "Likes: stickers, late-night doodles, playlists.",
+        "relations": [
+          {
+            "name": "Ayumi",
+            "label": "main counterpart"
+          }
+        ],
+        "image": "",
+        "moodboards": [],
+        "outfits": []
+      }
+    ],
+    "creatorPhoto": "",
+    "creatorBio": "✦ ꒰ My name is ███████, but You can call me by the name of My main Oc Ayumi\nAyu and Feh are for friends only (but you can use Feh if you're talking abt my sona)\n\n✦ ꒰ I'm a minor\n\n✦ ꒰ My pronouns are She/her\n\n✦ ꒰ I'm straight and single💔😔\n\n✦ ꒰ Unlike my OC Ayumi, who is serious and cold, I am a more emotional, silly, sweet, lazy and innocent person (trust).\nSometimes I like to tell funny and random things to cheer up the people around me (but sometimes I might do it at the wrong time without realizing it 💔)\n\n✦ ꒰ My English isn't that perfect, but I can talk with people freely\n\n✦ ꒰ I'm a multishiper and multifandom",
+    "socials": [
+      {
+        "label": "Discord",
+        "url": "https://discord.gg/FEMdzwageQ"
+      },
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/channel/UCNRbQ1dT0wJgyauvUUwHPuQ"
+      },
+      {
+        "label": "Spotify",
+        "url": "https://open.spotify.com/user/31qif3cslw6giulduaqe3u5v5gie"
+      },
+      {
+        "label": "TikTok",
+        "url": "https://www.tiktok.com/@moon_d14m0nd"
+      }
+    ]
+  }
+}

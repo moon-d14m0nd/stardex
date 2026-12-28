@@ -1,0 +1,2385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stardex — Moonlight.X</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Gaegu:wght@400;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            midnight: '#090e1a',
+            twilight: '#131d36',
+            pastel: {
+              100: '#eef4ff',
+              200: '#dbe8ff',
+              300: '#b7d3ff',
+              400: '#8fb8ff',
+            }
+          },
+          fontFamily: {
+            serif: ['Instrument Serif', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['Space Mono', 'monospace'],
+            cute: ['Gaegu', 'Fredoka', 'cursive'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #090e1a;
+      color: #eef4ff;
+      background-image: radial-gradient(rgba(183, 211, 255, 0.16) 1px, transparent 1px);
+      background-size: 26px 26px;
+      overflow-x: hidden;
+    }
+
+    .paper-grid {
+      background-color: #f6f9ff;
+      background-image:
+        linear-gradient(to right, rgba(143, 184, 255, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(143, 184, 255, 0.22) 1px, transparent 1px);
+      background-size: 22px 22px;
+      color: #131d36;
+    }
+
+    .washi-tape {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(183, 211, 255, 0.72),
+        rgba(183, 211, 255, 0.72) 8px,
+        rgba(219, 232, 255, 0.85) 8px,
+        rgba(219, 232, 255, 0.85) 16px
+      );
+      box-shadow: 0 3px 8px rgba(9, 14, 26, 0.28);
+      backdrop-filter: blur(2px);
+    }
+
+    .washi-tape-grid {
+      background-color: rgba(143, 184, 255, 0.7);
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.45) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.45) 1px, transparent 1px);
+      background-size: 10px 10px;
+      box-shadow: 0 3px 8px rgba(9, 14, 26, 0.28);
+    }
+
+    .scrap-shadow {
+      box-shadow: 6px 6px 0px rgba(19, 29, 54, 0.85);
+    }
+
+    .torn-bottom {
+      position: relative;
+    }
+    .torn-bottom::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -14px;
+      height: 16px;
+      background-image: linear-gradient(135deg, #f6f9ff 25%, transparent 25%),
+                        linear-gradient(225deg, #f6f9ff 25%, transparent 25%);
+      background-size: 28px 28px;
+      background-position: 0 0;
+    }
+
+    .retro-bar {
+      background: linear-gradient(90deg, #0f1b38 0%, #1e3a8a 60%, #7aa9ff 100%);
+    }
+
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marquee 28s linear infinite;
+    }
+
+    #starfield {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #toast {
+      transition: transform 0.28s ease, opacity 0.28s ease;
+    }
+
+    .nav-btn.active {
+      background-color: #dbe8ff;
+      color: #090e1a;
+      box-shadow: 2px 2px 0px #8fb8ff;
+    }
+
+    .scrap-btn {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+    }
+    .scrap-btn:hover {
+      transform: translate(-1px, -1px);
+    }
+    .scrap-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #131d36 !important;
+    }
+
+    .view-section {
+      display: none;
+      animation: fadeUp 0.28s ease;
+    }
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .spiral-ring {
+      width: 18px;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #64748b, #e2e8f0, #94a3b8);
+      box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    .no-copy {
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans selection:bg-pastel-300 selection:text-midnight">
+  <canvas id="starfield"></canvas>
+
+  <!-- Top Marquee Bar -->
+  <div class="relative z-40 bg-pastel-100 text-midnight border-b-2 border-midnight overflow-hidden py-1.5 font-mono text-[10px] sm:text-xs font-bold tracking-widest uppercase">
+    <div class="marquee-track">
+      <div class="flex items-center gap-8 pr-8">
+        <span>♡ GRAB A CUP OF TEA &amp; READ SOME LORE</span>
+        <span>✦ WELCOME TO STARDEX ARCHIVE</span>
+        <span>☾ MOONLIGHT.X • @MOON_D14M0ND</span>
+        <span>☆ OCs, LORE, AU &amp; MORE!!</span>
+      </div>
+      <div class="flex items-center gap-8 pr-8" aria-hidden="true">
+        <span>♡ GRAB A CUP OF TEA &amp; READ SOME LORE</span>
+        <span>✦ WELCOME TO STARDEX ARCHIVE</span>
+        <span>☾ MOONLIGHT.X • @MOON_D14M0ND</span>
+        <span>☆ OCs, LORE, AU &amp; MORE!!</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-40 bg-midnight/90 backdrop-blur-md border-b border-pastel-200/20">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button onclick="navigate('home')" class="flex items-center gap-3 text-left group focus:outline-none">
+        <div class="relative w-10 h-10 rounded-full bg-pastel-100 border-2 border-twilight flex items-center justify-center shadow-[3px_3px_0_#8fb8ff] group-hover:scale-105 transition-transform">
+          <svg class="w-5 h-5 text-twilight" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12.5 3.2a8.8 8.8 0 1 0 8.3 11.7 7 7 0 0 1-8.3-11.7Z" />
+            <path d="M18.5 4.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" />
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <div class="font-serif text-xl font-bold tracking-tight text-pastel-100">stardex</div>
+          <div class="font-mono text-[11px] text-pastel-400 tracking-wide">Moonlight.X</div>
+        </div>
+      </button>
+
+      <nav class="hidden md:flex items-center gap-2 font-mono text-xs">
+        <button data-nav="home" onclick="navigate('home')" class="nav-btn active px-3.5 py-2 rounded-lg text-pastel-100/90 hover:bg-pastel-200/15 transition">☾ home</button>
+        <button data-nav="ocs" onclick="navigate('ocs')" class="nav-btn px-3.5 py-2 rounded-lg text-pastel-100/90 hover:bg-pastel-200/15 transition">☆ ocs</button>
+        <button data-nav="lore" onclick="navigate('lore')" class="nav-btn px-3.5 py-2 rounded-lg text-pastel-100/90 hover:bg-pastel-200/15 transition">♡ lore &amp; aus</button>
+        <button data-nav="sketchbook" onclick="navigate('sketchbook')" class="nav-btn px-3.5 py-2 rounded-lg text-pastel-100/90 hover:bg-pastel-200/15 transition">಄ wips</button>
+        <button data-nav="about" onclick="navigate('about')" class="nav-btn px-3.5 py-2 rounded-lg text-pastel-100/90 hover:bg-pastel-200/15 transition">✦ about</button>
+        <button data-nav="editor" onclick="navigate('editor')" class="nav-btn px-3.5 py-2 rounded-lg border border-pastel-300/40 text-pastel-200 hover:bg-pastel-200/20 transition">✎ edit</button>
+        <select id="lang-switcher" onchange="applySiteLanguage(this.value)" aria-label="Site language" class="px-2.5 py-2 rounded-lg bg-twilight text-pastel-100 border border-pastel-300/40 font-mono text-xs focus:outline-none">
+          <option value="auto">🌐 auto</option>
+          <option value="en">EN</option>
+          <option value="pt">PT</option>
+          <option value="es">ES</option>
+          <option value="ja">JA</option>
+        </select>
+      </nav>
+
+      <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg border border-pastel-200/30 text-pastel-100 hover:bg-pastel-200/10" aria-label="Toggle menu">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    </div>
+
+    <div id="mobile-menu" class="hidden md:hidden border-t border-pastel-200/15 bg-midnight/95 px-4 py-3 flex flex-wrap gap-2 font-mono text-xs">
+      <button data-nav="home" onclick="navigate('home'); toggleMobileMenu()" class="nav-btn active px-3 py-2 rounded-lg text-pastel-100">☾ home</button>
+      <button data-nav="ocs" onclick="navigate('ocs'); toggleMobileMenu()" class="nav-btn px-3 py-2 rounded-lg text-pastel-100">☆ ocs</button>
+      <button data-nav="lore" onclick="navigate('lore'); toggleMobileMenu()" class="nav-btn px-3 py-2 rounded-lg text-pastel-100">♡ lore &amp; aus</button>
+      <button data-nav="sketchbook" onclick="navigate('sketchbook'); toggleMobileMenu()" class="nav-btn px-3 py-2 rounded-lg text-pastel-100">಄ wips</button>
+      <button data-nav="about" onclick="navigate('about'); toggleMobileMenu()" class="nav-btn px-3 py-2 rounded-lg text-pastel-100">✦ about</button>
+      <button data-nav="editor" onclick="navigate('editor'); toggleMobileMenu()" class="nav-btn px-3 py-2 rounded-lg border border-pastel-300/40 text-pastel-200">✎ edit</button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-8 pb-20 space-y-10">
+
+    <!-- ==================== HOME VIEW ==================== -->
+    <section id="view-home" class="view-section active space-y-10">
+      <div class="relative max-w-3xl mx-auto">
+        <div class="washi-tape absolute -top-3 left-6 sm:left-10 w-24 h-6 -rotate-3 z-20 rounded-sm"></div>
+        <div class="washi-tape absolute -top-3 right-6 sm:right-10 w-24 h-6 rotate-3 z-20 rounded-sm"></div>
+
+        <div class="paper-grid torn-bottom rounded-t-xl border-2 border-twilight/20 px-6 sm:px-12 py-10 sm:py-14 text-center relative shadow-2xl">
+          <div class="absolute top-5 left-5 sm:top-7 sm:left-7 -rotate-6 pointer-events-none">
+            <svg class="w-12 h-12 sm:w-14 sm:h-14 text-twilight drop-shadow-[2px_2px_0_rgba(143,184,255,0.7)]" viewBox="0 0 24 24" fill="currentColor" stroke="#131d36" stroke-width="1.2" stroke-linejoin="round">
+              <path d="M12 2.5C12 8.2 15.8 12 21.5 12C15.8 12 12 15.8 12 21.5C12 15.8 8.2 12 2.5 12C8.2 12 12 8.2 12 2.5Z" />
+            </svg>
+          </div>
+
+          <div class="absolute bottom-5 right-5 sm:bottom-7 sm:right-7 rotate-6 pointer-events-none">
+            <svg class="w-12 h-12 sm:w-14 sm:h-14 text-twilight drop-shadow-[2px_2px_0_rgba(143,184,255,0.7)]" viewBox="0 0 24 24" fill="currentColor" stroke="#131d36" stroke-width="1.2" stroke-linejoin="round">
+              <path d="M12 2.5C12 8.2 15.8 12 21.5 12C15.8 12 12 15.8 12 21.5C12 15.8 8.2 12 2.5 12C8.2 12 12 8.2 12 2.5Z" />
+            </svg>
+          </div>
+
+          <span class="inline-block bg-twilight text-pastel-100 font-mono text-[10px] sm:text-xs px-3.5 py-1 rounded tracking-widest uppercase mb-4">
+            made by @moon_d14m0nd
+          </span>
+          <h1 class="font-serif text-6xl sm:text-8xl font-normal text-midnight tracking-tight leading-none mb-3">
+            stardex
+          </h1>
+          <p class="font-cute text-xl sm:text-2xl font-bold text-twilight/85 max-w-md mx-auto leading-snug">
+            a website for OCs, lore, AU and more!!
+          </p>
+
+          <div class="mt-7 flex flex-wrap items-center justify-center gap-3 font-mono text-xs">
+            <button onclick="navigate('ocs')" class="scrap-btn px-5 py-2.5 rounded-full bg-midnight text-pastel-100 hover:bg-twilight border-2 border-midnight shadow-[3px_3px_0_#8fb8ff]">
+              ★ browse OCs
+            </button>
+            <button onclick="navigate('lore')" class="scrap-btn px-5 py-2.5 rounded-full bg-pastel-200 text-midnight border-2 border-midnight hover:bg-pastel-300 shadow-[3px_3px_0_#131d36]">
+              ☾ read lore &amp; aus
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start pt-4">
+        <div class="md:col-span-5 flex justify-center">
+          <div class="relative w-full max-w-[290px] rotate-[-2deg] hover:rotate-0 transition-transform duration-300">
+            <div class="washi-tape absolute -top-3 left-1/2 -translate-x-1/2 w-20 h-5 z-20 rounded-sm"></div>
+            <button onclick="navigate('about')" class="w-full text-left bg-[#f8fbff] p-3.5 pb-6 rounded-sm border border-twilight/20 scrap-shadow block focus:outline-none">
+              <div class="relative aspect-[4/3] rounded-sm overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#93c5fd] flex flex-col items-center justify-center p-4">
+                <span class="absolute top-2.5 left-2.5 bg-pastel-100 text-midnight font-mono text-[10px] font-bold px-2 py-0.5 rounded-sm">
+                  CREATOR
+                </span>
+                <div class="w-16 h-16 rounded-full border-2 border-dashed border-pastel-100/80 flex items-center justify-center mb-2">
+                  <svg class="w-8 h-8 text-pastel-100" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12.5 3.2a8.8 8.8 0 1 0 8.3 11.7 7 7 0 0 1-8.3-11.7Z" />
+                    <path d="M18.5 4.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" />
+                  </svg>
+                </div>
+                <span class="font-mono text-[10px] tracking-widest uppercase text-pastel-100/90">creator ★</span>
+              </div>
+              <div class="pt-4 text-center">
+                <h2 class="font-cute text-xl font-bold text-midnight">@moon_d14m0nd</h2>
+                <p class="font-mono text-[11px] text-twilight/70 mt-0.5">Ayumi / Feh — click to meet</p>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="md:col-span-7 space-y-6">
+          <div class="relative rotate-[1deg]">
+            <div class="washi-tape-grid absolute -top-3 left-1/2 -translate-x-1/2 w-24 h-6 z-20 rounded-sm"></div>
+            <div class="bg-[#e8f1ff] text-midnight rounded-md border-2 border-twilight/20 p-5 sm:p-6 scrap-shadow">
+              <div class="flex items-center justify-between pb-3 mb-3 border-b-2 border-dashed border-twilight/25">
+                <h3 class="font-cute text-xl sm:text-2xl font-bold">recent updates!</h3>
+                <span class="w-7 h-7 rounded-md bg-midnight text-pastel-100 flex items-center justify-center text-xs">☆</span>
+              </div>
+              <ul id="home-postit-updates" class="font-mono text-xs sm:text-sm space-y-2 text-twilight"></ul>
+            </div>
+          </div>
+
+          <div class="rounded-lg overflow-hidden border-2 border-pastel-200/40 scrap-shadow bg-[#f6f9ff] text-midnight">
+            <div class="retro-bar px-3 py-2 flex items-center justify-between">
+              <div class="flex items-center gap-2 font-mono text-xs font-bold text-pastel-100">
+                <span>📄</span>
+                <span>updates.txt</span>
+              </div>
+              <div class="flex items-center gap-1 font-mono text-[10px]">
+                <span class="w-5 h-5 rounded-sm bg-pastel-100 text-midnight flex items-center justify-center border border-midnight/40">_</span>
+                <span class="w-5 h-5 rounded-sm bg-pastel-100 text-midnight flex items-center justify-center border border-midnight/40">□</span>
+                <span class="w-5 h-5 rounded-sm bg-pastel-100 text-midnight flex items-center justify-center border border-midnight/40">×</span>
+              </div>
+            </div>
+            <div id="home-updates-list" class="p-4 sm:p-5 divide-y divide-dashed divide-pastel-400/60 font-mono text-xs sm:text-sm"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-lg border-2 border-pastel-300/60 bg-twilight/85 backdrop-blur-sm px-5 py-4 scrap-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <span class="shrink-0 w-8 h-8 rounded-lg bg-pastel-200 text-midnight font-mono font-bold text-sm flex items-center justify-center border-2 border-midnight">!</span>
+          <div class="font-mono text-xs text-pastel-100/90 leading-relaxed">
+            <span class="font-bold text-pastel-200 uppercase tracking-wider">before you interact:</span>
+            please do <u class="decoration-pastel-300">not</u> copy, steal, trace, or use my OCs/Ayumi as faceclaims. be kind &amp; respectful! ✦
+          </div>
+        </div>
+        <span class="self-start sm:self-center font-mono text-[10px] px-2.5 py-1 rounded bg-midnight text-pastel-300 border border-pastel-300/30 shrink-0">byi.txt</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+        <div class="md:col-span-6 rounded-lg overflow-hidden border-2 border-pastel-200/40 scrap-shadow bg-[#f6f9ff] text-midnight">
+          <div class="retro-bar px-3 py-2 flex items-center justify-between font-mono text-xs font-bold text-pastel-100">
+            <span>📁 quick_links.exe</span>
+            <span class="text-[10px] text-pastel-200">explore</span>
+          </div>
+          <div class="p-4 sm:p-5 space-y-3 font-mono text-xs">
+            <p class="font-cute text-lg text-twilight/85 leading-snug">where do you want to go next? ✦</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="navigate('ocs')" class="scrap-btn px-3 py-2.5 rounded-lg bg-[#e8f1ff] border-2 border-twilight/20 hover:bg-pastel-200 text-left font-bold text-midnight">
+                ★ characters
+              </button>
+              <button onclick="navigate('lore')" class="scrap-btn px-3 py-2.5 rounded-lg bg-[#e8f1ff] border-2 border-twilight/20 hover:bg-pastel-200 text-left font-bold text-midnight">
+                ☾ lore &amp; aus
+              </button>
+              <button onclick="navigate('about')" class="scrap-btn col-span-2 px-3 py-2.5 rounded-lg bg-[#e8f1ff] border-2 border-twilight/20 hover:bg-pastel-200 text-left font-bold text-midnight">
+                ♡ creator bio
+              </button>
+            </div>
+            <div class="pt-2 border-t border-dashed border-pastel-400/60 flex items-center justify-between text-[10px] text-twilight/70">
+              <span>status: <strong class="text-midnight">online ☾</strong></span>
+              <span>ver: <strong class="text-midnight">Moonlight.X</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="md:col-span-6 rounded-lg overflow-hidden border-2 border-pastel-200/40 scrap-shadow bg-[#f6f9ff] text-midnight">
+          <div class="retro-bar px-3 py-2 flex items-center justify-between font-mono text-xs font-bold text-pastel-100">
+            <span>✓ to_do.txt</span>
+            <span class="text-[10px] text-pastel-200">wips</span>
+          </div>
+          <div class="p-4 sm:p-5 space-y-2.5 font-mono text-xs">
+            <p class="font-cute text-lg text-twilight/85 leading-snug">things i'm working on! ✧</p>
+            <ul id="todo-list" class="space-y-2"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== OCS VIEW ==================== -->
+    <section id="view-ocs" class="view-section space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span class="font-mono text-xs text-pastel-300 uppercase tracking-widest">character archive</span>
+          <h2 class="font-serif text-4xl sm:text-5xl text-pastel-100">ocs &amp; sonas</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+          <button data-oc-filter="All" onclick="renderOCs('All')" class="oc-filter px-3 py-1.5 rounded-lg bg-pastel-200 text-midnight font-semibold">all</button>
+          <button data-oc-filter="Main" onclick="renderOCs('Main')" class="oc-filter px-3 py-1.5 rounded-lg bg-twilight text-pastel-100 border border-pastel-200/25">main</button>
+          <button data-oc-filter="AU" onclick="renderOCs('AU')" class="oc-filter px-3 py-1.5 rounded-lg bg-twilight text-pastel-100 border border-pastel-200/25">au</button>
+          <button data-oc-filter="Side" onclick="renderOCs('Side')" class="oc-filter px-3 py-1.5 rounded-lg bg-twilight text-pastel-100 border border-pastel-200/25">side</button>
+          <button type="button" onclick="openRandomOC()" class="scrap-btn px-3 py-1.5 rounded-lg bg-midnight text-pastel-100 border border-pastel-300/40 font-semibold">🎲 random_oc.exe</button>
+        </div>
+      </div>
+      <div id="oc-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- ==================== LORE & AUS VIEW ==================== -->
+    <section id="view-lore" class="view-section space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span class="font-mono text-xs text-pastel-300 uppercase tracking-widest">stories &amp; timelines</span>
+          <h2 class="font-serif text-4xl sm:text-5xl text-pastel-100">lore &amp; aus</h2>
+        </div>
+        <div class="w-full sm:w-64">
+          <input id="lore-search-input" type="search" oninput="renderLore()" placeholder="search chapters, tags..." class="w-full px-3.5 py-2 rounded-lg bg-twilight/90 text-pastel-100 placeholder:text-pastel-300/50 border border-pastel-200/30 font-mono text-xs focus:outline-none focus:border-pastel-200" />
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+        <button type="button" data-lore-tag="All" onclick="setLoreTag('All')" class="lore-tag-btn px-3 py-1.5 rounded-lg bg-pastel-200 text-midnight font-semibold">all</button>
+        <button type="button" data-lore-tag="Canon Lore" onclick="setLoreTag('Canon Lore')" class="lore-tag-btn px-3 py-1.5 rounded-lg bg-twilight text-pastel-100 border border-pastel-200/25">Canon Lore</button>
+        <button type="button" data-lore-tag="AU" onclick="setLoreTag('AU')" class="lore-tag-btn px-3 py-1.5 rounded-lg bg-twilight text-pastel-100 border border-pastel-200/25">AU</button>
+        <button type="button" data-lore-tag="Night" onclick="setLoreTag('Night')" class="lore-tag-btn px-3 py-1.5 rounded-lg bg-twilight text-pastel-100 border border-pastel-200/25">Night</button>
+        <button type="button" data-lore-tag="Hono to shio" onclick="setLoreTag('Hono to shio')" class="lore-tag-btn px-3 py-1.5 rounded-lg bg-twilight text-pastel-100 border border-pastel-200/25">Hono to shio</button>
+        <button type="button" id="lore-back-btn" onclick="exitLoreHub()" class="hidden px-3 py-1.5 rounded-lg bg-midnight text-pastel-100 border border-pastel-300/40 font-semibold">← all lores</button>
+      </div>
+      <div id="lore-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+    </section>
+
+    <!-- ==================== SKETCHBOOK / LORE WIPS VIEW ==================== -->
+    <section id="view-sketchbook" class="view-section space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span class="font-mono text-xs text-pastel-300 uppercase tracking-widest">sketchbook.exe</span>
+          <h2 class="font-serif text-4xl sm:text-5xl text-pastel-100">drafts &amp; lore wips</h2>
+        </div>
+        <span class="font-mono text-xs text-pastel-300/80">rough sketches, poses &amp; loose ideas</span>
+      </div>
+      <div id="sketchbook-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- ==================== ABOUT / CREATOR VIEW ==================== -->
+    <section id="view-about" class="view-section space-y-8">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+        <div class="md:col-span-7 rounded-xl overflow-hidden border-2 border-pastel-200/40 scrap-shadow bg-[#f6f9ff] text-midnight">
+          <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100">
+            <span>✦ meet_the_creator.txt</span>
+            <span class="text-[10px] text-pastel-200">@moon_d14m0nd</span>
+          </div>
+          <div class="p-6 sm:p-8 space-y-5 font-mono text-xs sm:text-sm leading-relaxed text-twilight">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-4 pb-4 border-b border-dashed border-twilight/25">
+              <div id="about-creator-photo" class="w-24 h-24 rounded-xl border-2 border-twilight/25 bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#93c5fd] overflow-hidden flex items-center justify-center text-3xl text-pastel-100 shrink-0 scrap-shadow">
+                ☾
+              </div>
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded bg-pastel-200 text-midnight text-[10px] font-bold uppercase tracking-wider">creator</span>
+                <h2 class="font-cute text-2xl font-bold text-midnight mt-1">@moon_d14m0nd</h2>
+                <p class="text-[11px] text-twilight/70">Ayumi / Feh • Moonlight.X</p>
+              </div>
+            </div>
+            <div id="about-creator-bio-text" class="space-y-4"></div>
+          </div>
+        </div>
+
+        <div class="md:col-span-5 space-y-6">
+          <div class="rounded-xl overflow-hidden border-2 border-pastel-200/40 scrap-shadow bg-[#f6f9ff] text-midnight">
+            <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100">
+              <span>♡ notes.txt</span>
+              <span class="text-[10px] text-pastel-200">interests</span>
+            </div>
+            <div class="p-5 font-mono text-xs text-twilight space-y-2">
+              <p>OCs, lore, AUs, drawing, writing, music, fandoms &amp; late-night ideas!</p>
+            </div>
+          </div>
+
+          <div class="rounded-xl overflow-hidden border-2 border-pastel-200/40 scrap-shadow bg-[#f6f9ff] text-midnight">
+            <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100">
+              <span>✦ fandoms.txt</span>
+              <span class="text-[10px] text-pastel-200">list</span>
+            </div>
+            <div class="p-5 font-mono text-xs text-twilight whitespace-pre-line leading-relaxed">✦ ꒰ Some fandoms I'm in:
+• Zenless Zone Zero (ZZZ)
+• Genshin Impact (GI)
+• Murder drones (MD)
+• Gameoverse
+• The Freak circus (TFC)
+• Dandy's world (DW)
+• Animator Vs animation (AvA)
+• Animal hospital anomaly (AHA)
+• Cookie run kingdom (CRK)
+• Fundamental paper education (FPE)
+• Five nights at Freddy's (FNAF)
+• Lord of the rings (LOTR)
+• Deltarune
+• The amazing digital circus (TADC)
+• Sakura card captors (SCC)
+• Miside
+• Forsaken
+• Alien Stage (AS)
+• Zombie Stage (ZS)
+• 007 [mostly Skyfall]
+• Glitch techs (GT)
+• Sunset paradise (SP)
+• Evade
+• Your name
+• Hetalia
+ok that's enough-</div>
+          </div>
+
+          <div class="rounded-xl overflow-hidden border-2 border-pastel-200/40 scrap-shadow bg-[#f6f9ff] text-midnight">
+            <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100">
+              <span>☆ socials.exe</span>
+              <span class="text-[10px] text-pastel-200">links</span>
+            </div>
+            <div class="p-5 space-y-2.5 font-mono text-xs">
+              <div id="about-socials-list" class="grid grid-cols-2 gap-2">
+                <a href="https://discord.gg/FEMdzwageQ" target="_blank" rel="noopener noreferrer" class="scrap-btn px-3 py-2 rounded-lg bg-[#e8f1ff] border-2 border-twilight/20 hover:bg-pastel-200 text-midnight font-bold text-center">Discord ↗</a>
+                <a href="https://www.youtube.com/channel/UCNRbQ1dT0wJgyauvUUwHPuQ" target="_blank" rel="noopener noreferrer" class="scrap-btn px-3 py-2 rounded-lg bg-[#e8f1ff] border-2 border-twilight/20 hover:bg-pastel-200 text-midnight font-bold text-center">YouTube ↗</a>
+                <a href="https://open.spotify.com/user/31qif3cslw6giulduaqe3u5v5gie" target="_blank" rel="noopener noreferrer" class="scrap-btn px-3 py-2 rounded-lg bg-[#e8f1ff] border-2 border-twilight/20 hover:bg-pastel-200 text-midnight font-bold text-center">Spotify ↗</a>
+                <a href="https://www.tiktok.com/@moon_d14m0nd" target="_blank" rel="noopener noreferrer" class="scrap-btn px-3 py-2 rounded-lg bg-[#e8f1ff] border-2 border-twilight/20 hover:bg-pastel-200 text-midnight font-bold text-center">TikTok ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== EDITOR / ADMIN VIEW ==================== -->
+    <section id="view-editor" class="view-section space-y-8">
+      <div id="editor-lock" class="max-w-lg mx-auto rounded-sm overflow-hidden border-2 border-pastel-200/60 scrap-shadow bg-[#f6f9ff] text-midnight">
+        <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100">
+          <span>🔒 creator_login.exe</span>
+          <button type="button" onclick="navigate('home')" class="w-6 h-6 rounded-sm bg-pastel-100 text-midnight flex items-center justify-center border border-midnight/40 hover:bg-pastel-200" aria-label="Close login">×</button>
+        </div>
+        <form onsubmit="unlockEditor(event)" class="px-6 sm:px-10 py-8 space-y-5 font-mono text-xs text-center">
+          <div class="w-16 h-16 mx-auto rounded-full border-2 border-midnight bg-[#e8f1ff] flex items-center justify-center text-2xl text-midnight shadow-[3px_3px_0_rgba(19,29,54,0.2)]">
+            ☾
+          </div>
+          <div class="space-y-1.5">
+            <h2 class="font-serif text-4xl text-midnight leading-none">creator access</h2>
+            <p class="font-cute text-lg text-twilight/80 leading-snug max-w-xs mx-auto">
+              enter password to add lore &amp; updates from your phone
+            </p>
+          </div>
+          <div class="space-y-2 text-left">
+            <input id="editor-pass-input" type="password" required placeholder="password..." class="w-full px-4 py-3 rounded-md border-2 border-twilight/25 bg-[#e8f1ff] text-center text-midnight placeholder:text-twilight/45 focus:outline-none focus:border-midnight" />
+            <p id="editor-pass-error" class="hidden text-rose-600 text-[11px] text-center font-bold">wrong password, try again!</p>
+          </div>
+          <button type="submit" class="scrap-btn w-full py-3 rounded-md bg-midnight text-pastel-100 font-bold border-2 border-midnight shadow-[0_4px_0_#8fb8ff]">
+            unlock editor ✦
+          </button>
+        </form>
+      </div>
+
+      <div id="editor-panel" class="hidden space-y-8">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="font-mono text-xs text-pastel-300 uppercase tracking-widest">creator studio</span>
+            <h2 class="font-serif text-4xl text-pastel-100">admin dashboard</h2>
+          </div>
+          <button type="button" onclick="lockEditor()" class="scrap-btn px-4 py-2 rounded-lg bg-pastel-200 text-midnight font-mono text-xs font-bold border-2 border-midnight">
+            🔒 lock editor
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Lore Making -->
+          <div class="lg:col-span-7 rounded-xl overflow-hidden border-2 border-pastel-200/40 scrap-shadow bg-[#f6f9ff] text-midnight">
+            <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100">
+              <span>✍ add_lore_chapter.txt</span>
+              <span class="text-[10px] text-pastel-200">lore making</span>
+            </div>
+            <form onsubmit="saveChapter(event)" class="p-5 space-y-3 font-mono text-xs">
+              <input type="hidden" id="ch-id" />
+              <input type="hidden" id="ch-image-data" />
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block mb-1 text-[10px] uppercase font-bold text-twilight/70">lore / au</label>
+                  <select id="ch-cat" class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]">
+                    <option value="Canon Lore">Canon Lore</option>
+                    <option value="AU">AU</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block mb-1 text-[10px] uppercase font-bold text-twilight/70">chapter / entry #</label>
+                  <input id="ch-num" type="text" placeholder="ENTRY.03" class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+                </div>
+              </div>
+              <div>
+                <label class="block mb-1 text-[10px] uppercase font-bold text-twilight/70">title</label>
+                <input id="ch-title" type="text" required placeholder="Chapter title..." class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+              </div>
+              <div class="rounded-lg border-2 border-twilight/20 bg-[#e8f1ff] p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="ch-summary" class="text-[10px] uppercase font-bold text-twilight/80">chapter summary (card)</label>
+                  <button type="button" onclick="toggleChapterSummary()" class="px-2 py-0.5 rounded bg-pastel-200 text-midnight border border-twilight/25 text-[10px] font-bold hover:bg-pastel-300">
+                    adicionar resumo do cap
+                  </button>
+                </div>
+                <input id="ch-summary" type="text" placeholder="Short summary shown on the lore card..." class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-white" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block mb-1 text-[10px] uppercase font-bold text-twilight/70">tags (comma separated)</label>
+                  <input id="ch-cw" type="text" placeholder="Canon, Night, Drama" class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+                </div>
+                <div>
+                  <label class="block mb-1 text-[10px] uppercase font-bold text-twilight/70">read time</label>
+                  <input id="ch-time" type="text" placeholder="3 min read" class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+                </div>
+              </div>
+              <div>
+                <label class="block mb-1 text-[10px] uppercase font-bold text-twilight/70">chapter text</label>
+                <textarea id="ch-body" rows="5" required placeholder="write your chapter here..." class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]"></textarea>
+              </div>
+              <div class="rounded-lg border-2 border-dashed border-twilight/25 bg-[#e8f1ff] p-3 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <label for="ch-image-input" class="scrap-btn cursor-pointer px-3 py-1.5 rounded-lg bg-pastel-200 text-midnight font-bold border-2 border-twilight/25 shrink-0">
+                      📎 attach illustration
+                    </label>
+                    <input id="ch-image-input" type="file" accept="image/*" onchange="handleChapterImageUpload(event)" class="hidden" />
+                    <span id="ch-image-name" class="text-[11px] text-twilight/75 truncate">no file selected</span>
+                  </div>
+                  <button id="ch-image-remove" type="button" onclick="clearChapterImage()" class="hidden px-2 py-1 rounded bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold">
+                    remove
+                  </button>
+                </div>
+                <div id="ch-image-preview-wrap" class="hidden rounded-lg overflow-hidden border border-twilight/20 bg-white p-1.5">
+                  <img id="ch-image-preview" src="" alt="Illustration preview" class="max-h-48 w-full object-contain rounded" />
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="submit" class="scrap-btn flex-1 py-2.5 rounded-lg bg-midnight text-pastel-100 font-bold border-2 border-midnight shadow-[3px_3px_0_#8fb8ff]">
+                  save chapter
+                </button>
+                <button type="button" onclick="resetChapterForm()" class="scrap-btn px-4 py-2.5 rounded-lg bg-pastel-200 text-midnight font-bold border-2 border-twilight/25">
+                  clear
+                </button>
+              </div>
+            </form>
+            <div class="px-5 pb-5">
+              <div class="text-[10px] uppercase font-mono font-bold text-twilight/70 mb-2">saved chapters</div>
+              <div id="editor-chapters-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+            </div>
+          </div>
+
+          <!-- Create Lore or AU Hub -->
+          <div class="lg:col-span-7 rounded-xl overflow-hidden border-2 border-pastel-200/40 scrap-shadow bg-[#f6f9ff] text-midnight">
+            <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100">
+              <span>✦ add_lore_or_au.txt</span>
+              <span class="text-[10px] text-pastel-200">new hub</span>
+            </div>
+            <form onsubmit="createLoreHub(event)" class="p-5 space-y-3 font-mono text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block mb-1 text-[10px] uppercase font-bold text-twilight/70">type</label>
+                  <select id="hub-type" class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]">
+                    <option value="Canon Lore">Canon Lore</option>
+                    <option value="AU">AU</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block mb-1 text-[10px] uppercase font-bold text-twilight/70">code / #</label>
+                  <input id="hub-num" type="text" placeholder="AU.02" class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+                </div>
+                <div>
+                  <label class="block mb-1 text-[10px] uppercase font-bold text-twilight/70">tags</label>
+                  <input id="hub-cw" type="text" placeholder="Night, Drama" class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+                </div>
+              </div>
+              <div>
+                <label class="block mb-1 text-[10px] uppercase font-bold text-twilight/70">lore or au title</label>
+                <input id="hub-title" type="text" required placeholder="e.g. Midnight Café AU..." class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+              </div>
+              <div>
+                <label class="block mb-1 text-[10px] uppercase font-bold text-twilight/70">short summary</label>
+                <input id="hub-summary" type="text" placeholder="Short description for the lore card..." class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+              </div>
+              <button type="submit" class="scrap-btn w-full py-2.5 rounded-lg bg-midnight text-pastel-100 font-bold border-2 border-midnight shadow-[3px_3px_0_#8fb8ff]">
+                + create lore / au
+              </button>
+            </form>
+          </div>
+
+          <!-- Right Column: Creator Photo, Meet the Creator Bio, Updates & OCs -->
+          <div class="lg:col-span-5 space-y-6">
+            <div class="rounded-xl overflow-hidden border-2 border-pastel-200/40 scrap-shadow bg-[#f6f9ff] text-midnight">
+              <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100">
+                <span>📷 creator_photo.exe</span>
+                <span class="text-[10px] text-pastel-200">polaroid</span>
+              </div>
+              <div class="p-4 flex items-center gap-4 font-mono text-xs">
+                <div id="editor-creator-preview" class="w-16 h-16 rounded-lg border-2 border-twilight/25 bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#93c5fd] overflow-hidden flex items-center justify-center text-2xl text-pastel-100 shrink-0">
+                  ☾
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <label for="creator-photo-input" class="scrap-btn cursor-pointer px-3 py-1.5 rounded-lg bg-pastel-200 text-midnight font-bold border-2 border-twilight/25">
+                    upload photo
+                  </label>
+                  <input id="creator-photo-input" type="file" accept="image/*" onchange="handleCreatorPhotoUpload(event)" class="hidden" />
+                  <button type="button" onclick="clearCreatorPhoto()" class="scrap-btn px-3 py-1.5 rounded-lg bg-white text-midnight font-bold border-2 border-twilight/25">
+                    reset
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-xl overflow-hidden border-2 border-pastel-200/40 scrap-shadow bg-[#f6f9ff] text-midnight">
+              <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100">
+                <span>✦ meet_the_creator.txt</span>
+                <span class="text-[10px] text-pastel-200">bio</span>
+              </div>
+              <form onsubmit="saveCreatorBio(event)" class="p-4 space-y-2.5 font-mono text-xs">
+                <textarea id="creator-bio-input" rows="6" class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff] leading-relaxed"></textarea>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="submit" class="scrap-btn flex-1 py-2 rounded-lg bg-midnight text-pastel-100 font-bold border-2 border-midnight">
+                    save bio
+                  </button>
+                  <button type="button" onclick="copySocialHandle()" class="scrap-btn px-3 py-2 rounded-lg bg-pastel-200 text-midnight font-bold border-2 border-twilight/25">
+                    copy @
+                  </button>
+                  <button type="button" onclick="resetCreatorBio()" class="scrap-btn px-3 py-2 rounded-lg bg-white text-midnight font-bold border-2 border-twilight/25">
+                    reset
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="rounded-xl overflow-hidden border-2 border-pastel-200/40 scrap-shadow bg-[#f6f9ff] text-midnight">
+              <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100">
+                <span>✎ sketchbook.exe</span>
+                <span class="text-[10px] text-pastel-200">wips</span>
+              </div>
+              <form onsubmit="addSketchWIP(event)" class="p-4 space-y-2.5 font-mono text-xs">
+                <input type="hidden" id="wip-image-data" />
+                <input id="wip-title" type="text" required placeholder="Sketch / lore WIP title..." class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+                <textarea id="wip-note" rows="2" placeholder="Pose idea, loose scene, doodle note..." class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]"></textarea>
+                <div class="flex items-center justify-between gap-2">
+                  <label for="wip-photo-input" class="scrap-btn cursor-pointer px-3 py-1.5 rounded-lg bg-pastel-200 text-midnight font-bold border-2 border-twilight/25">
+                    📎 attach wip
+                  </label>
+                  <input id="wip-photo-input" type="file" accept="image/*" onchange="handleWIPPhotoUpload(event)" class="hidden" />
+                  <span id="wip-photo-name" class="text-[10px] text-twilight/70 truncate">optional</span>
+                </div>
+                <button type="submit" class="scrap-btn w-full py-2 rounded-lg bg-midnight text-pastel-100 font-bold border-2 border-midnight">
+                  + post wip
+                </button>
+                <div id="editor-wips-list" class="space-y-1.5 pt-1 max-h-40 overflow-y-auto"></div>
+              </form>
+            </div>
+
+            <div class="rounded-xl overflow-hidden border-2 border-pastel-200/40 scrap-shadow bg-[#f6f9ff] text-midnight">
+              <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100">
+                <span>☆ manage ocs &amp; photos</span>
+                <button type="button" onclick="openAddOCModal()" class="px-2 py-0.5 rounded bg-pastel-100 text-midnight font-bold text-[10px]">+ add oc</button>
+              </div>
+              <div class="p-4">
+                <div id="editor-ocs-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+              </div>
+            </div>
+
+            <div class="rounded-xl overflow-hidden border-2 border-pastel-200/40 scrap-shadow bg-[#f6f9ff] text-midnight">
+              <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100">
+                <span>📄 add_update.txt</span>
+                <span class="text-[10px] text-pastel-200">home</span>
+              </div>
+              <form onsubmit="addUpdate(event)" class="p-4 space-y-2.5 font-mono text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input id="upd-date" type="text" required value="12/28/26" class="px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+                  <input id="upd-text" type="text" required placeholder="New update note..." class="sm:col-span-2 px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+                </div>
+                <button type="submit" class="scrap-btn w-full py-2 rounded-lg bg-pastel-200 text-midnight font-bold border-2 border-twilight/25">
+                  post update
+                </button>
+              </form>
+            </div>
+
+            <div class="rounded-xl overflow-hidden border-2 border-pastel-200/40 scrap-shadow bg-[#f6f9ff] text-midnight">
+              <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100">
+                <span>☆ manage_socials.exe</span>
+                <span class="text-[10px] text-pastel-200">about</span>
+              </div>
+              <form onsubmit="addSocialLink(event)" class="p-4 space-y-2.5 font-mono text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input id="social-label" type="text" required placeholder="Label (e.g. X / Bluesky)" class="px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+                  <input id="social-url" type="url" required placeholder="https://..." class="px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+                </div>
+                <button type="submit" class="scrap-btn w-full py-2 rounded-lg bg-pastel-200 text-midnight font-bold border-2 border-twilight/25">
+                  + add social
+                </button>
+                <div id="editor-socials-list" class="space-y-1.5 pt-1 max-h-40 overflow-y-auto"></div>
+              </form>
+            </div>
+
+            <div class="rounded-xl overflow-hidden border-2 border-pastel-200/40 scrap-shadow bg-[#f6f9ff] text-midnight">
+              <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100">
+                <span>💾 backup.json</span>
+                <span class="text-[10px] text-pastel-200">localStorage</span>
+              </div>
+              <div class="p-4 space-y-2 font-mono text-xs">
+                <p class="text-[11px] text-twilight/75 leading-relaxed">
+                  save or restore OCs, lore, photos, bio &amp; socials across devices.
+                </p>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="exportBackupJSON()" class="scrap-btn py-2 px-3 rounded-lg bg-midnight text-pastel-100 font-bold border-2 border-midnight">
+                    export ↓
+                  </button>
+                  <label for="backup-import-input" class="scrap-btn cursor-pointer py-2 px-3 rounded-lg bg-pastel-200 text-midnight font-bold border-2 border-twilight/25 text-center">
+                    import ↑
+                  </label>
+                  <input id="backup-import-input" type="file" accept="application/json,.json" onchange="importBackupJSON(event)" class="hidden" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- OC Detail Modal -->
+  <div id="oc-modal" class="hidden fixed inset-0 z-50 bg-midnight/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)closeModal('oc-modal')">
+    <div class="w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-xl border-2 border-pastel-200/50 scrap-shadow bg-[#f6f9ff] text-midnight">
+      <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100 sticky top-0 z-10">
+        <span id="oc-modal-title">oc_sheet.dat</span>
+        <button type="button" onclick="closeModal('oc-modal')" class="w-6 h-6 rounded-sm bg-pastel-100 text-midnight flex items-center justify-center border border-midnight/40">×</button>
+      </div>
+      <div id="oc-modal-body" class="p-4 sm:p-6"></div>
+    </div>
+  </div>
+
+  <!-- Lore Reader Modal -->
+  <div id="lore-modal" class="hidden fixed inset-0 z-50 bg-midnight/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)closeModal('lore-modal')">
+    <div id="lore-modal-panel" class="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-xl border-2 border-pastel-200/50 scrap-shadow bg-[#f6f9ff] text-midnight transition-all duration-200">
+      <div class="retro-bar px-4 py-2.5 flex items-center justify-between gap-2 font-mono text-xs font-bold text-pastel-100 sticky top-0 z-10">
+        <span id="lore-modal-title" class="truncate">chapter.txt</span>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="adjustLoreFont(-2)" class="px-2 py-0.5 rounded-sm bg-pastel-100 text-midnight border border-midnight/40 hover:bg-pastel-200" aria-label="Decrease font size">A-</button>
+          <button type="button" onclick="adjustLoreFont(2)" class="px-2 py-0.5 rounded-sm bg-pastel-100 text-midnight border border-midnight/40 hover:bg-pastel-200" aria-label="Increase font size">A+</button>
+          <button type="button" id="lore-width-btn" onclick="toggleLoreWidth()" class="px-2 py-0.5 rounded-sm bg-pastel-200 text-midnight border border-midnight/40 hover:bg-pastel-300" aria-label="Toggle column width">wide</button>
+          <button type="button" onclick="closeModal('lore-modal')" class="w-6 h-6 rounded-sm bg-pastel-100 text-midnight flex items-center justify-center border border-midnight/40">×</button>
+        </div>
+      </div>
+      <div id="lore-modal-body" class="no-copy p-5 sm:p-7 font-serif leading-relaxed text-twilight space-y-4" style="font-size: 20px;"></div>
+    </div>
+  </div>
+
+  <!-- Lightbox / Zoom Modal -->
+  <div id="lightbox-modal" class="hidden fixed inset-0 z-[60] bg-midnight/95 backdrop-blur-md flex flex-col" onclick="if(event.target===this)closeLightbox()">
+    <div class="retro-bar px-4 py-2.5 flex items-center justify-between gap-3 font-mono text-xs font-bold text-pastel-100 border-b border-pastel-200/25">
+      <span id="lightbox-caption" class="truncate">attachment_viewer.png</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="adjustLightboxZoom(-0.35)" class="px-2.5 py-1 rounded-sm bg-pastel-100 text-midnight border border-midnight/40 hover:bg-pastel-200" aria-label="Zoom out">-</button>
+        <button type="button" onclick="resetLightboxZoom()" id="lightbox-zoom-label" class="px-2.5 py-1 rounded-sm bg-twilight text-pastel-100 border border-pastel-200/30 hover:bg-midnight">100%</button>
+        <button type="button" onclick="adjustLightboxZoom(0.35)" class="px-2.5 py-1 rounded-sm bg-pastel-100 text-midnight border border-midnight/40 hover:bg-pastel-200" aria-label="Zoom in">+</button>
+        <button type="button" onclick="downloadLightboxImage()" class="px-3 py-1 rounded-sm bg-pastel-200 text-midnight border border-midnight/40 hover:bg-pastel-300">save ↓</button>
+        <button type="button" onclick="closeLightbox()" class="w-6 h-6 rounded-sm bg-pastel-100 text-midnight flex items-center justify-center border border-midnight/40 hover:bg-pastel-200" aria-label="Close lightbox">×</button>
+      </div>
+    </div>
+    <div class="flex-1 overflow-auto flex items-center justify-center p-4 sm:p-8 select-none" onwheel="handleLightboxWheel(event)" onclick="if(event.target===this)closeLightbox()">
+      <img id="lightbox-img" src="" alt="Attachment preview" class="max-w-full max-h-[82vh] object-contain rounded-lg border-2 border-pastel-200/30 shadow-2xl transition-transform duration-150 origin-center cursor-zoom-in" onclick="toggleLightboxQuickZoom()" />
+    </div>
+  </div>
+
+  <!-- OC Add/Edit Modal -->
+  <div id="oc-form-modal" class="hidden fixed inset-0 z-50 bg-midnight/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)closeModal('oc-form-modal')">
+    <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl border-2 border-pastel-200/50 scrap-shadow bg-[#f6f9ff] text-midnight">
+      <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100 sticky top-0 z-10">
+        <span id="oc-form-title">add_oc.exe</span>
+        <button type="button" onclick="closeModal('oc-form-modal')" class="w-6 h-6 rounded-sm bg-pastel-100 text-midnight flex items-center justify-center border border-midnight/40">×</button>
+      </div>
+      <form onsubmit="saveOC(event)" class="p-5 space-y-3 font-mono text-xs">
+        <input type="hidden" id="oc-edit-id" />
+        <input type="hidden" id="oc-image-data" />
+        <input type="hidden" id="oc-moodboards-data" value="[]" />
+        <input type="hidden" id="oc-outfits-data" value="[]" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block mb-1 text-[10px] uppercase tracking-wider text-twilight/70 font-bold">name</label>
+            <input id="oc-name" type="text" required placeholder="OC name..." class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+          </div>
+          <div>
+            <label class="block mb-1 text-[10px] uppercase tracking-wider text-twilight/70 font-bold">age</label>
+            <input id="oc-age" type="text" placeholder="17" class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block mb-1 text-[10px] uppercase tracking-wider text-twilight/70 font-bold">category</label>
+            <select id="oc-category" class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]">
+              <option value="Main">Main</option>
+              <option value="AU">AU</option>
+              <option value="Side">Side</option>
+            </select>
+          </div>
+          <div>
+            <label class="block mb-1 text-[10px] uppercase tracking-wider text-twilight/70 font-bold">pronouns</label>
+            <input id="oc-pronouns" type="text" placeholder="she/her" class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+          </div>
+          <div>
+            <label class="block mb-1 text-[10px] uppercase tracking-wider text-twilight/70 font-bold">role</label>
+            <input id="oc-role" type="text" placeholder="Main OC" class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block mb-1 text-[10px] uppercase tracking-wider text-twilight/70 font-bold">little description</label>
+          <input id="oc-short-desc" type="text" placeholder="Short vibe line..." class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]" />
+        </div>
+
+        <div>
+          <label class="block mb-1 text-[10px] uppercase tracking-wider text-twilight/70 font-bold">about</label>
+          <textarea id="oc-bio" rows="2" required placeholder="Personality & about..." class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]"></textarea>
+        </div>
+
+        <div>
+          <label class="block mb-1 text-[10px] uppercase tracking-wider text-twilight/70 font-bold">lore resume</label>
+          <textarea id="oc-lore" rows="2" placeholder="Summary of their lore..." class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]"></textarea>
+        </div>
+
+        <div>
+          <label class="block mb-1 text-[10px] uppercase tracking-wider text-twilight/70 font-bold">more</label>
+          <textarea id="oc-more" rows="2" placeholder="Likes, trivia, height, quotes..." class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]"></textarea>
+        </div>
+
+        <div>
+          <label class="block mb-1 text-[10px] uppercase tracking-wider text-twilight/70 font-bold">relationships (Name: Type, one per line)</label>
+          <textarea id="oc-relations" rows="2" placeholder="Feh: companion / AU&#10;Ayumi: mirror self" class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-[#e8f1ff]"></textarea>
+        </div>
+
+        <div class="rounded-lg border-2 border-twilight/20 bg-[#e8f1ff] p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-[10px] uppercase tracking-wider text-twilight/80 font-bold">🎵 theme song (optional)</label>
+            <button type="button" onclick="toggleThemeSongFields()" class="px-2 py-0.5 rounded bg-pastel-200 text-midnight border border-twilight/25 text-[10px] font-bold hover:bg-pastel-300">
+              add / change song
+            </button>
+          </div>
+          <div id="oc-theme-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="oc-theme-title" type="text" placeholder="Song / BPM (e.g. Moon River • 92 BPM)" class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-white" />
+            <input id="oc-theme-url" type="url" placeholder="https://open.spotify.com/..." class="w-full px-3 py-2 rounded-lg border-2 border-twilight/20 bg-white" />
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="oc-photo-input" class="scrap-btn cursor-pointer px-2.5 py-1.5 rounded-lg bg-pastel-200 text-midnight font-bold border-2 border-twilight/25">📷 main ref</label>
+            <input id="oc-photo-input" type="file" accept="image/*" onchange="handleOCPhotoUpload(event)" class="hidden" />
+            <span id="oc-photo-name" class="text-[10px] text-twilight/70 truncate">default moon</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="oc-moodboards-input" class="scrap-btn cursor-pointer px-2.5 py-1.5 rounded-lg bg-[#e8f1ff] text-midnight font-bold border-2 border-twilight/25">✦ attach moodboards</label>
+            <input id="oc-moodboards-input" type="file" accept="image/*" multiple onchange="handleOCGalleryUpload(event, 'moodboards')" class="hidden" />
+            <span id="oc-moodboards-count" class="text-[10px] text-twilight/70">0 attached</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="oc-outfits-input" class="scrap-btn cursor-pointer px-2.5 py-1.5 rounded-lg bg-[#e8f1ff] text-midnight font-bold border-2 border-twilight/25">👗 attach outfits</label>
+            <input id="oc-outfits-input" type="file" accept="image/*" multiple onchange="handleOCGalleryUpload(event, 'outfits')" class="hidden" />
+            <span id="oc-outfits-count" class="text-[10px] text-twilight/70">0 attached</span>
+          </div>
+        </div>
+
+        <button type="submit" class="scrap-btn w-full py-2.5 rounded-lg bg-midnight text-pastel-100 font-bold border-2 border-midnight shadow-[3px_3px_0_#8fb8ff]">save oc</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 opacity-0 translate-y-4 pointer-events-none bg-pastel-200 text-midnight font-mono text-xs font-bold px-4 py-2.5 rounded-lg border-2 border-midnight scrap-shadow"></div>
+  <div id="google_translate_element" class="hidden" aria-hidden="true"></div>
+
+  <script>
+    const EDITOR_PASSWORD = 'feh4ever';
+
+    const DEFAULT_CREATOR_BIO = `✦ ꒰ My name is ███████, but You can call me by the name of My main Oc Ayumi
+Ayu and Feh are for friends only (but you can use Feh if you're talking abt my sona)
+
+✦ ꒰ I'm a minor
+
+✦ ꒰ My pronouns are She/her
+
+✦ ꒰ I'm straight and single💔😔
+
+✦ ꒰ Unlike my OC Ayumi, who is serious and cold, I am a more emotional, silly, sweet, lazy and innocent person (trust).
+Sometimes I like to tell funny and random things to cheer up the people around me (but sometimes I might do it at the wrong time without realizing it 💔)
+
+✦ ꒰ My English isn't that perfect, but I can talk with people freely
+
+✦ ꒰ I'm a multishiper and multifandom`;
+
+    let CREATOR_BIO = DEFAULT_CREATOR_BIO;
+
+    const DEFAULT_SOCIALS = [
+      { label: 'Discord', url: 'https://discord.gg/FEMdzwageQ' },
+      { label: 'YouTube', url: 'https://www.youtube.com/channel/UCNRbQ1dT0wJgyauvUUwHPuQ' },
+      { label: 'Spotify', url: 'https://open.spotify.com/user/31qif3cslw6giulduaqe3u5v5gie' },
+      { label: 'TikTok', url: 'https://www.tiktok.com/@moon_d14m0nd' }
+    ];
+    let SOCIALS_DATA = DEFAULT_SOCIALS.slice();
+
+    let UPDATES_LOG = [
+      { date: '12/28/26', text: 'fixing issues & adding creator/OC photo tools' },
+      { date: '12/28/26', text: 'update 1 (decor, etc)' },
+      { date: '12/28/26', text: 'site creation' }
+    ];
+    let CREATOR_PHOTO = '';
+
+    let OCS_DATA = [
+      {
+        id: 'oc-ayumi',
+        name: 'Ayumi',
+        age: '17',
+        category: 'Main',
+        pronouns: 'she/her',
+        role: 'Main OC',
+        shortDesc: 'Quiet observer of the midnight archive.',
+        bio: 'Calm, observant, and guarded beneath a quiet midnight facade.',
+        loreResume: 'Linked to the fracture of the first moon and the silent library logs.',
+        more: 'Likes: black tea, rain on glass, star charts. Trivia: rarely blinks first.',
+        relations: [{ name: 'Feh', label: 'companion / AU' }],
+        image: '',
+        moodboards: [],
+        outfits: []
+      },
+      {
+        id: 'oc-feh',
+        name: 'Feh',
+        age: '???',
+        category: 'AU',
+        pronouns: 'she/they',
+        role: 'Sona / AU',
+        shortDesc: 'Starry-eyed companion from side timelines.',
+        bio: 'Starry-eyed companion from the Moonlight.X side archives.',
+        loreResume: 'Carries spare ribbons and backup memory tapes across AUs.',
+        more: 'Likes: stickers, late-night doodles, playlists.',
+        relations: [{ name: 'Ayumi', label: 'main counterpart' }],
+        image: '',
+        moodboards: [],
+        outfits: []
+      }
+    ];
+
+    let LORE_DATA = [
+      {
+        id: 'ch-1',
+        category: 'Canon Lore',
+        num: 'ENTRY.01',
+        title: 'The Fracture of the First Moon',
+        cw: 'Night, Mystery',
+        readTime: '3 min read',
+        body: 'Before the archive opened, a quiet tide washed over the observatory glass.',
+        image: '',
+        imageName: ''
+      },
+      {
+        id: 'ch-2',
+        category: 'AU',
+        num: 'AU.01',
+        title: 'Starfall AU — Rain on Noctis-09',
+        summary: 'Warm tea, neon reflections, and stories traded after midnight.',
+        cw: 'Slice of Life',
+        readTime: '4 min read',
+        body: 'Warm tea, neon reflections, and stories traded after midnight.',
+        image: '',
+        imageName: ''
+      }
+    ];
+
+    let TODO_ITEMS = [
+      { text: 'draw Ayumi reference sheet', done: false },
+      { text: 'write ENTRY.03 chapter', done: false },
+      { text: 'organize AU character tags', done: true }
+    ];
+
+    let SKETCHBOOK_WIPS = [
+      {
+        id: 'wip-1',
+        title: 'Noctis-09 rooftop pose',
+        note: 'Loose angle test for Ayumi holding an umbrella; might become a scene in Starfall AU.',
+        image: ''
+      }
+    ];
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+      }, 2400);
+    }
+
+    function navigate(view) {
+      document.querySelectorAll('.view-section').forEach(sec => {
+        sec.classList.toggle('active', sec.id === `view-${view}`);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.nav === view);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleMobileMenu() {
+      const menu = document.getElementById('mobile-menu');
+      if (menu) menu.classList.toggle('hidden');
+    }
+
+    function renderTodo() {
+      const list = document.getElementById('todo-list');
+      if (!list) return;
+      list.innerHTML = TODO_ITEMS.map((item, idx) => `
+        <li>
+          <button type="button" onclick="toggleTodo(${idx})" class="w-full flex items-center gap-2.5 text-left px-2.5 py-1.5 rounded bg-[#e8f1ff] border border-twilight/15 hover:bg-pastel-200/70 transition">
+            <span class="w-4 h-4 rounded-sm border border-midnight flex items-center justify-center text-[10px] ${item.done ? 'bg-midnight text-pastel-100' : 'bg-white text-transparent'}">✓</span>
+            <span class="${item.done ? 'line-through text-twilight/55' : 'text-midnight font-semibold'}">${item.text}</span>
+          </button>
+        </li>
+      `).join('');
+    }
+
+    function renderSocials() {
+      const aboutList = document.getElementById('about-socials-list');
+      if (aboutList) {
+        aboutList.innerHTML = SOCIALS_DATA.map(item => `
+          <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="scrap-btn px-3 py-2 rounded-lg bg-[#e8f1ff] border-2 border-twilight/20 hover:bg-pastel-200 text-midnight font-bold text-center">${item.label} ↗</a>
+        `).join('');
+      }
+
+      const editorList = document.getElementById('editor-socials-list');
+      if (editorList) {
+        editorList.innerHTML = SOCIALS_DATA.map((item, idx) => `
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-[#e8f1ff] border border-twilight/20">
+            <span class="font-bold text-midnight truncate">${item.label}</span>
+            <button type="button" onclick="deleteSocialLink(${idx})" class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200 text-[10px]">×</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderSketchbook() {
+      const grid = document.getElementById('sketchbook-grid');
+      if (grid) {
+        if (!SKETCHBOOK_WIPS.length) {
+          grid.innerHTML = `
+            <div class="col-span-full rounded-xl border-2 border-pastel-200/30 bg-twilight/70 p-6 text-center font-mono text-xs text-pastel-200">
+              no sketches or lore WIPs posted yet.
+            </div>
+          `;
+        } else {
+          grid.innerHTML = SKETCHBOOK_WIPS.map(wip => `
+            <div class="rounded-xl overflow-hidden border-2 border-pastel-200/35 scrap-shadow bg-[#f6f9ff] text-midnight">
+              <div class="retro-bar px-3.5 py-2 flex items-center justify-between font-mono text-[10px] font-bold text-pastel-100">
+                <span>✎ wip</span>
+                <span class="text-pastel-200">sketchbook.exe</span>
+              </div>
+              <div class="p-4 space-y-2.5">
+                ${wip.image
+                  ? `<img src="${wip.image}" alt="${wip.title}" onclick="openLightbox(this.src, '${wip.title}', 'wip.png')" class="w-full h-44 object-cover rounded-lg border border-twilight/20 bg-white cursor-zoom-in hover:opacity-95 transition" />`
+                  : `<div class="h-28 rounded-lg border border-dashed border-twilight/25 bg-[#e8f1ff] flex items-center justify-center font-mono text-[11px] text-twilight/60">loose idea / no image</div>`}
+                <h3 class="font-cute text-xl font-bold text-midnight">${wip.title}</h3>
+                <p class="font-mono text-xs text-twilight/80 whitespace-pre-line">${wip.note || ''}</p>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      const editorList = document.getElementById('editor-wips-list');
+      if (editorList) {
+        editorList.innerHTML = SKETCHBOOK_WIPS.map(wip => `
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-[#e8f1ff] border border-twilight/20">
+            <span class="font-bold text-midnight truncate">${wip.title}</span>
+            <button type="button" onclick="deleteSketchWIP('${wip.id}')" class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200 text-[10px]">×</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    function handleWIPPhotoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById('wip-image-data').value = reader.result;
+        document.getElementById('wip-photo-name').textContent = file.name;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function addSketchWIP(e) {
+      e.preventDefault();
+      const titleEl = document.getElementById('wip-title');
+      const noteEl = document.getElementById('wip-note');
+      const imgEl = document.getElementById('wip-image-data');
+      const nameEl = document.getElementById('wip-photo-name');
+      const inputEl = document.getElementById('wip-photo-input');
+      if (!titleEl) return;
+      SKETCHBOOK_WIPS.unshift({
+        id: `wip-${Date.now()}`,
+        title: titleEl.value.trim(),
+        note: (noteEl?.value || '').trim(),
+        image: imgEl?.value || ''
+      });
+      try { localStorage.setItem('stardex_wips', JSON.stringify(SKETCHBOOK_WIPS)); } catch (err) {}
+      titleEl.value = '';
+      if (noteEl) noteEl.value = '';
+      if (imgEl) imgEl.value = '';
+      if (nameEl) nameEl.textContent = 'optional';
+      if (inputEl) inputEl.value = '';
+      renderSketchbook();
+      showToast('WIP posted! ✎');
+    }
+
+    function deleteSketchWIP(id) {
+      SKETCHBOOK_WIPS = SKETCHBOOK_WIPS.filter(w => w.id !== id);
+      try { localStorage.setItem('stardex_wips', JSON.stringify(SKETCHBOOK_WIPS)); } catch (err) {}
+      renderSketchbook();
+      showToast('WIP removed');
+    }
+
+    function toggleTodo(idx) {
+      if (!TODO_ITEMS[idx]) return;
+      TODO_ITEMS[idx].done = !TODO_ITEMS[idx].done;
+      try { localStorage.setItem('stardex_todo', JSON.stringify(TODO_ITEMS)); } catch (err) {}
+      renderTodo();
+    }
+
+    function loadSavedData() {
+      try {
+        const updates = JSON.parse(localStorage.getItem('stardex_updates') || 'null');
+        if (Array.isArray(updates) && updates.length) UPDATES_LOG = updates;
+
+        const lore = JSON.parse(localStorage.getItem('stardex_lore') || 'null');
+        if (Array.isArray(lore) && lore.length) LORE_DATA = lore;
+
+        const todo = JSON.parse(localStorage.getItem('stardex_todo') || 'null');
+        if (Array.isArray(todo) && todo.length) TODO_ITEMS = todo;
+
+        const ocs = JSON.parse(localStorage.getItem('stardex_ocs') || 'null');
+        if (Array.isArray(ocs) && ocs.length) OCS_DATA = ocs;
+
+        const wips = JSON.parse(localStorage.getItem('stardex_wips') || 'null');
+        if (Array.isArray(wips)) SKETCHBOOK_WIPS = wips;
+
+        const socials = JSON.parse(localStorage.getItem('stardex_socials') || 'null');
+        if (Array.isArray(socials) && socials.length) SOCIALS_DATA = socials;
+
+        const bio = localStorage.getItem('stardex_creator_bio');
+        if (bio && bio.trim()) CREATOR_BIO = bio;
+
+        const photo = localStorage.getItem('stardex_creator_photo');
+        if (typeof photo === 'string') CREATOR_PHOTO = photo;
+      } catch (err) {}
+    }
+
+    function addSocialLink(e) {
+      e.preventDefault();
+      const labelEl = document.getElementById('social-label');
+      const urlEl = document.getElementById('social-url');
+      if (!labelEl || !urlEl) return;
+      const label = labelEl.value.trim();
+      const url = urlEl.value.trim();
+      if (!label || !url) return;
+      SOCIALS_DATA.push({ label, url });
+      try { localStorage.setItem('stardex_socials', JSON.stringify(SOCIALS_DATA)); } catch (err) {}
+      labelEl.value = '';
+      urlEl.value = '';
+      renderSocials();
+      showToast('Social added! ☆');
+    }
+
+    function deleteSocialLink(idx) {
+      SOCIALS_DATA.splice(idx, 1);
+      try { localStorage.setItem('stardex_socials', JSON.stringify(SOCIALS_DATA)); } catch (err) {}
+      renderSocials();
+      showToast('Social removed');
+    }
+
+    function renderCreatorBio() {
+      const bioContainer = document.getElementById('about-creator-bio-text') || document.querySelector('#view-about .space-y-4');
+      const bioInput = document.getElementById('creator-bio-input');
+      if (bioContainer) {
+        const escaped = CREATOR_BIO
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/███████/g, '<span class="inline-block bg-midnight text-midnight px-1.5 rounded select-none">███████</span>');
+        bioContainer.innerHTML = `<p class="whitespace-pre-line">${escaped}</p>`;
+      }
+      if (bioInput) {
+        bioInput.value = CREATOR_BIO;
+      }
+    }
+
+    function saveCreatorBio(e) {
+      e.preventDefault();
+      const input = document.getElementById('creator-bio-input');
+      if (!input) return;
+      CREATOR_BIO = input.value.trim() || DEFAULT_CREATOR_BIO;
+      try { localStorage.setItem('stardex_creator_bio', CREATOR_BIO); } catch (err) {}
+      renderCreatorBio();
+      showToast('Creator bio saved! ✦');
+    }
+
+    function copySocialHandle() {
+      const handle = '@moon_d14m0nd';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(handle).then(() => {
+          showToast(`Copied ${handle} ✦`);
+        }).catch(() => {
+          showToast(handle);
+        });
+      } else {
+        showToast(handle);
+      }
+    }
+
+    function resetCreatorBio() {
+      CREATOR_BIO = DEFAULT_CREATOR_BIO;
+      localStorage.removeItem('stardex_creator_bio');
+      renderCreatorBio();
+      showToast('Creator bio reset');
+    }
+
+    function renderCreatorPhoto() {
+      const polaroid = document.querySelector('#view-home .aspect-\\[4\\/3\\]');
+      const aboutPhoto = document.getElementById('about-creator-photo');
+      const preview = document.getElementById('editor-creator-preview');
+      if (polaroid) {
+        if (CREATOR_PHOTO) {
+          polaroid.innerHTML = `<img src="${CREATOR_PHOTO}" alt="Creator photo" class="w-full h-full object-cover" />`;
+        } else {
+          polaroid.innerHTML = `
+            <span class="absolute top-2.5 left-2.5 bg-pastel-100 text-midnight font-mono text-[10px] font-bold px-2 py-0.5 rounded-sm">CREATOR</span>
+            <div class="w-16 h-16 rounded-full border-2 border-dashed border-pastel-100/80 flex items-center justify-center mb-2">
+              <svg class="w-8 h-8 text-pastel-100" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12.5 3.2a8.8 8.8 0 1 0 8.3 11.7 7 7 0 0 1-8.3-11.7Z" />
+                <path d="M18.5 4.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" />
+              </svg>
+            </div>
+            <span class="font-mono text-[10px] tracking-widest uppercase text-pastel-100/90">creator ★</span>
+          `;
+        }
+      }
+      if (aboutPhoto) {
+        aboutPhoto.innerHTML = CREATOR_PHOTO
+          ? `<img src="${CREATOR_PHOTO}" alt="Creator photo" class="w-full h-full object-cover" />`
+          : '☾';
+      }
+      if (preview) {
+        preview.innerHTML = CREATOR_PHOTO
+          ? `<img src="${CREATOR_PHOTO}" alt="Creator preview" class="w-full h-full object-cover" />`
+          : '☾';
+      }
+    }
+
+    function handleCreatorPhotoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        CREATOR_PHOTO = reader.result;
+        try { localStorage.setItem('stardex_creator_photo', CREATOR_PHOTO); } catch (e) {}
+        renderCreatorPhoto();
+        showToast('Creator photo updated! 📷');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearCreatorPhoto() {
+      CREATOR_PHOTO = '';
+      localStorage.removeItem('stardex_creator_photo');
+      renderCreatorPhoto();
+      showToast('Creator photo reset');
+    }
+
+    function renderHome() {
+      renderCreatorPhoto();
+      const postit = document.getElementById('home-postit-updates');
+      const winList = document.getElementById('home-updates-list');
+      if (postit) {
+        postit.innerHTML = UPDATES_LOG.map(u => `<li><span class="font-bold text-midnight">${u.date}</span> — ${u.text}</li>`).join('');
+      }
+      if (winList) {
+        winList.innerHTML = UPDATES_LOG.map(u => `
+          <div class="py-2.5 flex items-center gap-3">
+            <span class="shrink-0 px-2 py-0.5 rounded bg-pastel-200 border border-twilight/20 text-[11px] font-bold">${u.date}</span>
+            <span class="text-twilight">${u.text}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderOCs(filter = 'All') {
+      const grid = document.getElementById('oc-grid');
+      if (grid) {
+        document.querySelectorAll('.oc-filter').forEach(btn => {
+          const active = btn.dataset.ocFilter === filter;
+          btn.className = active
+            ? 'oc-filter px-3 py-1.5 rounded-lg bg-pastel-200 text-midnight font-semibold'
+            : 'oc-filter px-3 py-1.5 rounded-lg bg-twilight text-pastel-100 border border-pastel-200/25';
+        });
+        const list = filter === 'All' ? OCS_DATA : OCS_DATA.filter(o => o.category === filter);
+        grid.innerHTML = list.map(oc => `
+          <button onclick="openOCModal('${oc.id}')" class="text-left bg-[#f8fbff] text-midnight p-3.5 pb-5 rounded-sm border border-twilight/20 scrap-shadow hover:-translate-y-1 transition-transform">
+            <div class="aspect-[4/3] rounded-sm overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#93c5fd] flex items-center justify-center mb-3">
+              ${oc.image
+                ? `<img src="${oc.image}" alt="${oc.name}" class="w-full h-full object-cover" />`
+                : `<span class="text-4xl text-pastel-100">☾</span>`}
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-cute text-lg font-bold">${oc.name}</h3>
+              <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-pastel-200">${oc.category}</span>
+            </div>
+            <p class="font-mono text-[11px] text-twilight/70 mt-1">${oc.role}</p>
+          </button>
+        `).join('');
+      }
+      renderEditorOCsList();
+    }
+
+    function renderEditorOCsList() {
+      const list = document.getElementById('editor-ocs-list');
+      if (!list) return;
+      list.innerHTML = OCS_DATA.map(oc => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#e8f1ff] border border-twilight/20 font-mono text-xs">
+          <div class="min-w-0">
+            <div class="font-bold text-midnight truncate">${oc.name}</div>
+            <div class="text-[10px] text-twilight/70">${oc.category}${oc.image ? ' • 📷' : ''}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openEditOCModal('${oc.id}')" class="px-2 py-1 rounded bg-white border border-twilight/25 hover:bg-pastel-200">photo / edit</button>
+            <button type="button" onclick="deleteOC('${oc.id}')" class="px-2 py-1 rounded bg-rose-100 text-rose-700 border border-rose-200 hover:bg-rose-200">×</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openAddOCModal() {
+      document.getElementById('oc-form-title').textContent = 'add_oc.exe';
+      document.getElementById('oc-edit-id').value = '';
+      document.getElementById('oc-name').value = '';
+      document.getElementById('oc-age').value = '';
+      document.getElementById('oc-category').value = 'Main';
+      document.getElementById('oc-pronouns').value = '';
+      document.getElementById('oc-role').value = '';
+      document.getElementById('oc-short-desc').value = '';
+      document.getElementById('oc-bio').value = '';
+      document.getElementById('oc-lore').value = '';
+      document.getElementById('oc-more').value = '';
+      document.getElementById('oc-relations').value = '';
+      document.getElementById('oc-theme-title').value = '';
+      document.getElementById('oc-theme-url').value = '';
+      document.getElementById('oc-image-data').value = '';
+      document.getElementById('oc-moodboards-data').value = '[]';
+      document.getElementById('oc-outfits-data').value = '[]';
+      document.getElementById('oc-photo-name').textContent = 'default moon';
+      document.getElementById('oc-moodboards-count').textContent = '0 attached';
+      document.getElementById('oc-outfits-count').textContent = '0 attached';
+      document.getElementById('oc-form-modal').classList.remove('hidden');
+    }
+
+    function openEditOCModal(id) {
+      const oc = OCS_DATA.find(o => o.id === id);
+      if (!oc) return;
+      const moods = Array.isArray(oc.moodboards) ? oc.moodboards : [];
+      const outfits = Array.isArray(oc.outfits) ? oc.outfits : [];
+      document.getElementById('oc-form-title').textContent = `edit_${oc.name.toLowerCase()}.exe`;
+      document.getElementById('oc-edit-id').value = oc.id;
+      document.getElementById('oc-name').value = oc.name;
+      document.getElementById('oc-age').value = oc.age || '';
+      document.getElementById('oc-category').value = oc.category;
+      document.getElementById('oc-pronouns').value = oc.pronouns || '';
+      document.getElementById('oc-role').value = oc.role || '';
+      document.getElementById('oc-short-desc').value = oc.shortDesc || '';
+      document.getElementById('oc-bio').value = oc.bio || '';
+      document.getElementById('oc-lore').value = oc.loreResume || '';
+      document.getElementById('oc-more').value = oc.more || '';
+      document.getElementById('oc-relations').value = (Array.isArray(oc.relations) ? oc.relations : [])
+        .map(r => `${r.name}: ${r.label || 'bond'}`)
+        .join('\n');
+      document.getElementById('oc-theme-title').value = oc.themeSongTitle || '';
+      document.getElementById('oc-theme-url').value = oc.themeSongUrl || '';
+      document.getElementById('oc-image-data').value = oc.image || '';
+      document.getElementById('oc-moodboards-data').value = JSON.stringify(moods);
+      document.getElementById('oc-outfits-data').value = JSON.stringify(outfits);
+      document.getElementById('oc-photo-name').textContent = oc.image ? 'saved photo' : 'default moon';
+      document.getElementById('oc-moodboards-count').textContent = `${moods.length} attached`;
+      document.getElementById('oc-outfits-count').textContent = `${outfits.length} attached`;
+      document.getElementById('oc-form-modal').classList.remove('hidden');
+    }
+
+    function handleOCPhotoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById('oc-image-data').value = reader.result;
+        document.getElementById('oc-photo-name').textContent = file.name;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleOCGalleryUpload(event, kind) {
+      const files = Array.from(event.target.files || []).filter(f => f.type.startsWith('image/'));
+      if (!files.length) return;
+      const inputId = kind === 'moodboards' ? 'oc-moodboards-data' : 'oc-outfits-data';
+      const countId = kind === 'moodboards' ? 'oc-moodboards-count' : 'oc-outfits-count';
+      let current = [];
+      try { current = JSON.parse(document.getElementById(inputId).value || '[]'); } catch (e) {}
+
+      Promise.all(files.map(file => new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(file);
+      }))).then(results => {
+        const merged = current.concat(results.filter(Boolean));
+        document.getElementById(inputId).value = JSON.stringify(merged);
+        document.getElementById(countId).textContent = `${merged.length} attached`;
+        showToast(`${kind} attached! ✦`);
+      });
+    }
+
+    function saveOC(e) {
+      e.preventDefault();
+      const id = document.getElementById('oc-edit-id').value;
+      let moodboards = [];
+      let outfits = [];
+      try { moodboards = JSON.parse(document.getElementById('oc-moodboards-data').value || '[]'); } catch (err) {}
+      try { outfits = JSON.parse(document.getElementById('oc-outfits-data').value || '[]'); } catch (err) {}
+      const relations = (document.getElementById('oc-relations').value || '')
+        .split('\n')
+        .map(line => line.trim())
+        .filter(Boolean)
+        .map(line => {
+          const [name, ...rest] = line.split(':');
+          return { name: (name || '').trim(), label: (rest.join(':') || 'bond').trim() };
+        })
+        .filter(r => r.name);
+      const item = {
+        id: id || `oc-${Date.now()}`,
+        name: document.getElementById('oc-name').value,
+        age: document.getElementById('oc-age').value || '???',
+        category: document.getElementById('oc-category').value,
+        pronouns: document.getElementById('oc-pronouns').value || 'she/her',
+        role: document.getElementById('oc-role').value || 'OC',
+        shortDesc: document.getElementById('oc-short-desc').value || '',
+        bio: document.getElementById('oc-bio').value,
+        loreResume: document.getElementById('oc-lore').value || '',
+        more: document.getElementById('oc-more').value || '',
+        relations,
+        themeSongTitle: (document.getElementById('oc-theme-title').value || '').trim(),
+        themeSongUrl: (document.getElementById('oc-theme-url').value || '').trim(),
+        image: document.getElementById('oc-image-data').value || '',
+        moodboards,
+        outfits
+      };
+      if (id) {
+        const idx = OCS_DATA.findIndex(o => o.id === id);
+        if (idx >= 0) OCS_DATA[idx] = item;
+      } else {
+        OCS_DATA.unshift(item);
+      }
+      try {
+        localStorage.setItem('stardex_ocs', JSON.stringify(OCS_DATA));
+      } catch (err) {
+        showToast('Photo too large for localStorage, saved in session');
+      }
+      renderOCs('All');
+      closeModal('oc-form-modal');
+      showToast('OC saved! ☆');
+    }
+
+    function deleteOC(id) {
+      OCS_DATA = OCS_DATA.filter(o => o.id !== id);
+      try {
+        localStorage.setItem('stardex_ocs', JSON.stringify(OCS_DATA));
+      } catch (err) {}
+      renderOCs('All');
+      showToast('OC removed');
+    }
+
+    function toggleThemeSongFields() {
+      const titleInput = document.getElementById('oc-theme-title');
+      const wrap = document.getElementById('oc-theme-fields');
+      if (wrap) wrap.classList.remove('hidden');
+      if (titleInput) {
+        titleInput.focus();
+        titleInput.select();
+      }
+      showToast('Add or change theme song 🎵');
+    }
+
+    function openOCModal(id) {
+      const oc = OCS_DATA.find(o => o.id === id);
+      if (!oc) return;
+      const moods = Array.isArray(oc.moodboards) ? oc.moodboards : [];
+      const outfits = Array.isArray(oc.outfits) ? oc.outfits : [];
+      const relations = Array.isArray(oc.relations) ? oc.relations : [];
+      const hasTheme = Boolean(oc.themeSongTitle || oc.themeSongUrl);
+      document.getElementById('oc-modal-title').textContent = `${oc.name.toLowerCase()}_sheet.dat`;
+      document.getElementById('oc-modal-body').innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div class="lg:col-span-4 rounded-xl border-2 border-twilight/25 bg-[#e8f1ff] p-3 flex flex-col">
+            <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-twilight/70 mb-2">
+              <span>ref_attachment</span>
+              <span>${oc.category}</span>
+            </div>
+            <div class="flex-1 min-h-[300px] lg:min-h-[420px] rounded-lg border-2 border-dashed border-twilight/30 bg-white/70 overflow-hidden flex items-center justify-center">
+              ${oc.image
+                ? `<img src="${oc.image}" alt="${oc.name} reference" onclick="openLightbox(this.src, '${oc.name} — main ref', '${oc.name.toLowerCase()}-ref.png')" class="w-full h-full object-cover cursor-zoom-in hover:opacity-95 transition" />`
+                : `<div class="text-center p-4 font-mono text-xs text-twilight/60"><div class="text-4xl mb-2">☾</div>attach main OC ref in admin</div>`}
+            </div>
+          </div>
+
+          <div class="lg:col-span-8 space-y-3 font-mono text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="sm:col-span-2 rounded-lg border-2 border-twilight/20 bg-white px-4 py-3">
+                <div class="text-[10px] uppercase text-twilight/60">name</div>
+                <div class="font-cute text-2xl font-bold text-midnight leading-tight">${oc.name}</div>
+                <div class="text-[11px] text-twilight/75">${oc.role || 'OC'}</div>
+              </div>
+              <div class="rounded-lg border-2 border-twilight/20 bg-[#e8f1ff] px-4 py-3 flex flex-col justify-center">
+                <div class="text-[10px] uppercase text-twilight/60">age / pronouns</div>
+                <div class="font-bold text-midnight text-sm">${oc.age || '???'} • ${oc.pronouns || 'she/her'}</div>
+              </div>
+            </div>
+
+            <div class="rounded-lg border-2 border-twilight/20 bg-[#e8f1ff] px-4 py-3">
+              <div class="text-[10px] uppercase text-twilight/60 mb-1">little description</div>
+              <div class="text-midnight italic">${oc.shortDesc || oc.bio}</div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="rounded-lg border-2 border-twilight/20 bg-white p-3.5">
+                <div class="text-[10px] uppercase font-bold text-midnight mb-1.5 pb-1 border-b border-dashed border-twilight/25">about</div>
+                <p class="text-twilight leading-relaxed whitespace-pre-line">${oc.bio}</p>
+              </div>
+              <div class="rounded-lg border-2 border-twilight/20 bg-white p-3.5">
+                <div class="text-[10px] uppercase font-bold text-midnight mb-1.5 pb-1 border-b border-dashed border-twilight/25">lore resume</div>
+                <p class="text-twilight leading-relaxed whitespace-pre-line">${oc.loreResume || 'No lore resume added yet.'}</p>
+              </div>
+            </div>
+
+            <div class="rounded-lg border-2 border-twilight/20 bg-white p-3.5">
+              <div class="text-[10px] uppercase font-bold text-midnight mb-1.5 pb-1 border-b border-dashed border-twilight/25">more</div>
+              <p class="text-twilight leading-relaxed whitespace-pre-line">${oc.more || 'Extra trivia, likes & notes.'}</p>
+            </div>
+
+            ${hasTheme ? `
+              <div class="rounded-lg overflow-hidden border-2 border-twilight/25 bg-[#e8f1ff]">
+                <div class="retro-bar px-3 py-1.5 flex items-center justify-between text-[10px] font-bold text-pastel-100">
+                  <span>♫ now_playing</span>
+                  <span>theme song</span>
+                </div>
+                <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-midnight truncate">${oc.themeSongTitle || 'Theme Song'}</div>
+                    ${oc.themeSongUrl ? `<div class="text-[10px] text-twilight/70 truncate">${oc.themeSongUrl}</div>` : ''}
+                  </div>
+                  ${oc.themeSongUrl
+                    ? `<a href="${oc.themeSongUrl}" target="_blank" rel="noopener noreferrer" class="scrap-btn px-3 py-1.5 rounded-lg bg-midnight text-pastel-100 font-bold text-[11px] shrink-0">listen ↗</a>`
+                    : `<span class="px-2.5 py-1 rounded bg-pastel-200 text-midnight font-bold text-[10px] shrink-0">tape</span>`}
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="rounded-lg border-2 border-twilight/20 bg-white p-3.5">
+              <div class="text-[10px] uppercase font-bold text-midnight mb-2 pb-1 border-b border-dashed border-twilight/25">♡ relationships / dynamics</div>
+              ${relations.length ? `
+                <div class="flex flex-wrap gap-2">
+                  ${relations.map(rel => {
+                    const target = OCS_DATA.find(o => o.name.toLowerCase() === rel.name.toLowerCase());
+                    return target
+                      ? `<button type="button" onclick="openOCModal('${target.id}')" class="scrap-btn px-3 py-1.5 rounded-lg bg-[#e8f1ff] border-2 border-twilight/25 hover:bg-pastel-200 text-left"><span class="font-bold text-midnight">${rel.name}</span> <span class="text-[10px] text-twilight/75">• ${rel.label} ↗</span></button>`
+                      : `<span class="px-3 py-1.5 rounded-lg bg-[#e8f1ff] border border-twilight/20"><span class="font-bold text-midnight">${rel.name}</span> <span class="text-[10px] text-twilight/75">• ${rel.label}</span></span>`;
+                  }).join('')}
+                </div>
+              ` : `<div class="text-[11px] text-twilight/60">no dynamics listed yet</div>`}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="rounded-lg border-2 border-twilight/20 bg-[#e8f1ff] p-3">
+                <div class="text-[10px] uppercase font-bold text-midnight mb-2">✦ moodboards (${moods.length})</div>
+                ${moods.length
+                  ? `<div class="grid grid-cols-2 gap-2">${moods.map((src, i) => `<img src="${src}" alt="Moodboard ${i + 1}" onclick="openLightbox(this.src, '${oc.name} — moodboard #${i + 1}', '${oc.name.toLowerCase()}-moodboard-${i + 1}.png')" class="w-full h-24 object-cover rounded border border-twilight/20 bg-white cursor-zoom-in hover:opacity-90 transition" />`).join('')}</div>`
+                  : `<div class="text-[11px] text-twilight/60">no moodboards attached</div>`}
+              </div>
+              <div class="rounded-lg border-2 border-twilight/20 bg-[#e8f1ff] p-3">
+                <div class="text-[10px] uppercase font-bold text-midnight mb-2">👗 outfits (${outfits.length})</div>
+                ${outfits.length
+                  ? `<div class="grid grid-cols-2 gap-2">${outfits.map((src, i) => `<img src="${src}" alt="Outfit ${i + 1}" onclick="openLightbox(this.src, '${oc.name} — outfit #${i + 1}', '${oc.name.toLowerCase()}-outfit-${i + 1}.png')" class="w-full h-24 object-cover rounded border border-twilight/20 bg-white cursor-zoom-in hover:opacity-90 transition" />`).join('')}</div>`
+                  : `<div class="text-[11px] text-twilight/60">no outfits attached</div>`}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('oc-modal').classList.remove('hidden');
+    }
+
+    function openRandomOC() {
+      if (!Array.isArray(OCS_DATA) || !OCS_DATA.length) {
+        showToast('No OCs available yet!');
+        return;
+      }
+      const picked = OCS_DATA[Math.floor(Math.random() * OCS_DATA.length)];
+      openOCModal(picked.id);
+      showToast(`🎲 random_oc.exe → ${picked.name}`);
+    }
+
+    function renderLore() {
+      const grid = document.getElementById('lore-grid');
+      if (grid) {
+        const activeLoreId = window.__activeLoreId || null;
+        const backBtn = document.getElementById('lore-back-btn');
+        const activeTag = window.__loreActiveTag || 'All';
+        const query = (document.getElementById('lore-search-input')?.value || '').trim().toLowerCase();
+        const readIds = getReadLoreIds();
+        if (backBtn) backBtn.classList.toggle('hidden', !activeLoreId);
+
+        document.querySelectorAll('.lore-tag-btn').forEach(btn => {
+          const isActive = btn.dataset.loreTag === activeTag;
+          btn.className = isActive
+            ? 'lore-tag-btn px-3 py-1.5 rounded-lg bg-pastel-200 text-midnight font-semibold'
+            : 'lore-tag-btn px-3 py-1.5 rounded-lg bg-twilight text-pastel-100 border border-pastel-200/25';
+        });
+
+        const baseList = activeLoreId
+          ? LORE_DATA.filter(ch => ch.id === activeLoreId || ch.parentId === activeLoreId)
+          : LORE_DATA.filter(ch => !ch.parentId);
+
+        const orderedBase = activeLoreId
+          ? baseList.slice().reverse()
+          : baseList;
+
+        const filtered = (orderedBase.length ? orderedBase : LORE_DATA).filter(ch => {
+          const matchesTag = activeTag === 'All'
+            || (ch.category || '').toLowerCase() === activeTag.toLowerCase()
+            || (ch.cw || '').toLowerCase().includes(activeTag.toLowerCase());
+          const matchesQuery = !query
+            || (ch.title || '').toLowerCase().includes(query)
+            || (ch.summary || '').toLowerCase().includes(query)
+            || (ch.body || '').toLowerCase().includes(query)
+            || (ch.cw || '').toLowerCase().includes(query)
+            || (ch.num || '').toLowerCase().includes(query);
+          return matchesTag && matchesQuery;
+        });
+
+        if (!filtered.length) {
+          grid.innerHTML = `
+            <div class="col-span-full rounded-xl border-2 border-pastel-200/30 bg-twilight/70 p-6 text-center font-mono text-xs text-pastel-200">
+              no chapters match this filter yet.
+            </div>
+          `;
+        } else {
+          grid.innerHTML = filtered.map((ch, idx) => `
+            <button type="button" onclick="${activeLoreId ? `openLoreModal('${ch.id}')` : `enterLoreHub('${ch.id}')`}" class="text-left rounded-xl overflow-hidden border-2 border-pastel-200/35 scrap-shadow bg-[#f6f9ff] text-midnight hover:-translate-y-1 transition-transform">
+              <div class="retro-bar px-4 py-2 flex items-center justify-between font-mono text-[11px] font-bold text-pastel-100">
+                <span>${activeLoreId ? `cap ${idx + 1} • ` : ''}${ch.num || 'CH.'} • ${ch.category || 'Lore'}</span>
+                <span class="flex items-center gap-2 text-pastel-200">
+                  ${activeLoreId && readIds.includes(ch.id) ? `<span class="px-1.5 py-0.5 rounded bg-pastel-100 text-midnight text-[10px]">✓ read</span>` : ''}
+                  <span>${activeLoreId ? (ch.readTime || '') : 'open chapters →'}</span>
+                </span>
+              </div>
+              <div class="p-4 space-y-2.5">
+                ${ch.image ? `<img src="${ch.image}" alt="${ch.title}" class="w-full h-40 object-cover rounded-lg border border-twilight/20 bg-white" />` : ''}
+                <h3 class="font-serif text-2xl text-midnight leading-snug">${ch.title}</h3>
+                <p class="font-mono text-xs text-twilight/80 line-clamp-3">${ch.summary || ch.body}</p>
+                <div class="pt-1 flex flex-wrap gap-1.5 font-mono text-[10px]">
+                  ${(ch.cw || '').split(',').map(t => t.trim()).filter(Boolean).map(tag => `<span class="px-2 py-0.5 rounded bg-pastel-200 text-midnight font-bold">${tag}</span>`).join('')}
+                </div>
+              </div>
+            </button>
+          `).join('');
+        }
+      }
+    }
+
+    function enterLoreHub(id) {
+      window.__activeLoreId = id;
+      renderLore();
+    }
+
+    function exitLoreHub() {
+      window.__activeLoreId = null;
+      renderLore();
+    }
+
+    function setLoreTag(tag) {
+      window.__loreActiveTag = tag || 'All';
+      renderLore();
+    }
+
+    let loreFontSize = 20;
+    let loreWideMode = false;
+
+    function adjustLoreFont(delta) {
+      loreFontSize = Math.min(30, Math.max(14, loreFontSize + delta));
+      applyLoreReaderPrefs();
+    }
+
+    function toggleLoreWidth() {
+      loreWideMode = !loreWideMode;
+      applyLoreReaderPrefs();
+    }
+
+    function applyLoreReaderPrefs() {
+      const panel = document.getElementById('lore-modal-panel');
+      const bodyEl = document.getElementById('lore-modal-body');
+      const widthBtn = document.getElementById('lore-width-btn');
+      if (panel) {
+        panel.classList.toggle('max-w-2xl', !loreWideMode);
+        panel.classList.toggle('max-w-4xl', loreWideMode);
+      }
+      if (bodyEl) {
+        bodyEl.style.fontSize = `${loreFontSize}px`;
+      }
+      if (widthBtn) {
+        widthBtn.textContent = loreWideMode ? 'narrow' : 'wide';
+      }
+    }
+
+    function getReadLoreIds() {
+      try {
+        const raw = localStorage.getItem('stardex_read_lore');
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function markLoreAsRead(id) {
+      if (!id) return;
+      const ids = getReadLoreIds();
+      if (!ids.includes(id)) {
+        ids.push(id);
+        try { localStorage.setItem('stardex_read_lore', JSON.stringify(ids)); } catch (e) {}
+      }
+    }
+
+    function openLoreModal(id) {
+      const ch = LORE_DATA.find(c => c.id === id);
+      if (!ch) return;
+
+      markLoreAsRead(ch.id);
+      renderLore();
+
+      const hubId = ch.parentId || (LORE_DATA.some(c => c.parentId === ch.id) ? ch.id : null);
+      const timeline = hubId
+        ? LORE_DATA.filter(c => c.id === hubId || c.parentId === hubId).slice().reverse()
+        : [ch];
+      const currentIdx = Math.max(0, timeline.findIndex(c => c.id === ch.id));
+      const prevCh = currentIdx > 0 ? timeline[currentIdx - 1] : null;
+      const nextCh = currentIdx < timeline.length - 1 ? timeline[currentIdx + 1] : null;
+
+      document.getElementById('lore-modal-title').textContent = `${ch.num || 'CH'} — ${ch.title}`;
+      const bodyEl = document.getElementById('lore-modal-body');
+      bodyEl.innerHTML = `
+        ${ch.image ? `
+          <div class="rounded-lg overflow-hidden border-2 border-twilight/20 bg-[#e8f1ff] p-2">
+            <img src="${ch.image}" alt="${ch.title} illustration" onclick="openLightbox(this.src, '${ch.num || 'CH'} — ${ch.title}', '${(ch.num || 'chapter').toLowerCase()}.png')" class="max-h-96 w-full object-contain rounded mx-auto cursor-zoom-in hover:opacity-95 transition" />
+          </div>
+        ` : ''}
+        <div class="whitespace-pre-line">${ch.body}</div>
+        <div class="pt-4 mt-4 border-t border-dashed border-twilight/25 flex items-center justify-between gap-2 font-mono text-xs">
+          <button type="button" ${prevCh ? `onclick="openLoreModal('${prevCh.id}')"` : 'disabled'} class="scrap-btn px-3 py-1.5 rounded-lg border-2 border-twilight/25 ${prevCh ? 'bg-[#e8f1ff] text-midnight font-bold hover:bg-pastel-200' : 'bg-white/50 text-twilight/40 cursor-not-allowed'}">
+            ← anterior
+          </button>
+          <span class="text-[11px] text-twilight/75 font-bold">cap ${currentIdx + 1} / ${timeline.length}</span>
+          <button type="button" ${nextCh ? `onclick="openLoreModal('${nextCh.id}')"` : 'disabled'} class="scrap-btn px-3 py-1.5 rounded-lg border-2 border-twilight/25 ${nextCh ? 'bg-[#e8f1ff] text-midnight font-bold hover:bg-pastel-200' : 'bg-white/50 text-twilight/40 cursor-not-allowed'}">
+            próximo →
+          </button>
+        </div>
+      `;
+      applyLoreReaderPrefs();
+      document.getElementById('lore-modal').classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    let lightboxScale = 1;
+    let lightboxFilename = 'attachment.png';
+
+    function openLightbox(src, caption = 'attachment', filename = 'attachment.png') {
+      if (!src) return;
+      const modal = document.getElementById('lightbox-modal');
+      const img = document.getElementById('lightbox-img');
+      const cap = document.getElementById('lightbox-caption');
+      if (!modal || !img) return;
+      lightboxFilename = filename || 'attachment.png';
+      img.src = src;
+      if (cap) cap.textContent = caption || lightboxFilename;
+      resetLightboxZoom();
+      modal.classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      const modal = document.getElementById('lightbox-modal');
+      const img = document.getElementById('lightbox-img');
+      if (modal) modal.classList.add('hidden');
+      if (img) img.src = '';
+      lightboxScale = 1;
+    }
+
+    function adjustLightboxZoom(delta) {
+      lightboxScale = Math.min(4, Math.max(0.5, Number((lightboxScale + delta).toFixed(2))));
+      const img = document.getElementById('lightbox-img');
+      const label = document.getElementById('lightbox-zoom-label');
+      if (img) {
+        img.style.transform = `scale(${lightboxScale})`;
+        img.classList.toggle('cursor-zoom-out', lightboxScale > 1);
+        img.classList.toggle('cursor-zoom-in', lightboxScale <= 1);
+      }
+      if (label) label.textContent = `${Math.round(lightboxScale * 100)}%`;
+    }
+
+    function resetLightboxZoom() {
+      lightboxScale = 1;
+      adjustLightboxZoom(0);
+    }
+
+    function toggleLightboxQuickZoom() {
+      if (lightboxScale > 1) {
+        resetLightboxZoom();
+      } else {
+        adjustLightboxZoom(1);
+      }
+    }
+
+    function handleLightboxWheel(event) {
+      event.preventDefault();
+      adjustLightboxZoom(event.deltaY < 0 ? 0.25 : -0.25);
+    }
+
+    function downloadLightboxImage() {
+      const img = document.getElementById('lightbox-img');
+      if (!img || !img.src) return;
+      const link = document.createElement('a');
+      link.href = img.src;
+      link.download = lightboxFilename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('Saving image... ↓');
+    }
+
+    function renderEditorChaptersList() {
+      syncLoreHubSelect();
+      const list = document.getElementById('editor-chapters-list');
+      if (!list) return;
+      list.innerHTML = LORE_DATA.map(ch => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#e8f1ff] border border-twilight/20 font-mono text-xs">
+          <div class="min-w-0">
+            <div class="font-bold text-midnight truncate">${ch.num || 'CH'} — ${ch.title}</div>
+            <div class="text-[10px] text-twilight/70 uppercase">${ch.category}${ch.image ? ' • 📎 img' : ''}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="editChapter('${ch.id}')" class="px-2 py-1 rounded bg-white border border-twilight/25 hover:bg-pastel-200">edit</button>
+            <button type="button" onclick="deleteChapter('${ch.id}')" class="px-2 py-1 rounded bg-rose-100 text-rose-700 border border-rose-200 hover:bg-rose-200">×</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function unlockEditor(e) {
+      e.preventDefault();
+      const input = document.getElementById('editor-pass-input');
+      const err = document.getElementById('editor-pass-error');
+      if (input && input.value === EDITOR_PASSWORD) {
+        if (err) err.classList.add('hidden');
+        document.getElementById('editor-lock').classList.add('hidden');
+        document.getElementById('editor-panel').classList.remove('hidden');
+        renderEditorChaptersList();
+        showToast('Editor unlocked! ✦');
+      } else if (err) {
+        err.classList.remove('hidden');
+      }
+    }
+
+    function lockEditor() {
+      const input = document.getElementById('editor-pass-input');
+      if (input) input.value = '';
+      document.getElementById('editor-panel').classList.add('hidden');
+      document.getElementById('editor-lock').classList.remove('hidden');
+      showToast('Editor locked 🔒');
+    }
+
+    function setChapterImagePreview(dataUrl, fileName = 'attached illustration') {
+      const hidden = document.getElementById('ch-image-data');
+      const wrap = document.getElementById('ch-image-preview-wrap');
+      const img = document.getElementById('ch-image-preview');
+      const nameEl = document.getElementById('ch-image-name');
+      const removeBtn = document.getElementById('ch-image-remove');
+      if (hidden) hidden.value = dataUrl || '';
+      if (dataUrl) {
+        if (img) img.src = dataUrl;
+        if (wrap) wrap.classList.remove('hidden');
+        if (removeBtn) removeBtn.classList.remove('hidden');
+        if (nameEl) nameEl.textContent = fileName;
+      } else {
+        if (img) img.src = '';
+        if (wrap) wrap.classList.add('hidden');
+        if (removeBtn) removeBtn.classList.add('hidden');
+        if (nameEl) nameEl.textContent = 'no file selected';
+      }
+    }
+
+    function handleChapterImageUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('Please choose an image file!');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        setChapterImagePreview(reader.result, file.name);
+        showToast('Illustration attached! 📎');
+      };
+      reader.onerror = () => {
+        showToast('Could not read image file');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearChapterImage() {
+      const input = document.getElementById('ch-image-input');
+      if (input) input.value = '';
+      setChapterImagePreview('', 'no file selected');
+    }
+
+    function saveChapter(e) {
+      e.preventDefault();
+      const id = document.getElementById('ch-id').value;
+      const existing = id ? LORE_DATA.find(c => c.id === id) : null;
+      const imageData = document.getElementById('ch-image-data').value || (existing ? existing.image : '') || '';
+      const imageName = document.getElementById('ch-image-name').textContent || (existing ? existing.imageName : '') || '';
+      const summary = (document.getElementById('ch-summary')?.value || '').trim();
+      const selectedHubId = document.getElementById('ch-cat').value;
+      const selectedHub = LORE_DATA.find(c => c.id === selectedHubId);
+      const item = {
+        id: id || `ch-${Date.now()}`,
+        parentId: selectedHub ? selectedHub.id : (existing ? existing.parentId : null),
+        category: selectedHub ? selectedHub.category : selectedHubId,
+        num: document.getElementById('ch-num').value || 'CH.',
+        title: document.getElementById('ch-title').value,
+        summary,
+        cw: document.getElementById('ch-cw').value || 'none',
+        readTime: document.getElementById('ch-time').value || '',
+        body: document.getElementById('ch-body').value,
+        image: imageData,
+        imageName: imageName
+      };
+      if (id) {
+        const idx = LORE_DATA.findIndex(c => c.id === id);
+        if (idx >= 0) LORE_DATA[idx] = item;
+      } else {
+        LORE_DATA.unshift(item);
+      }
+      try {
+        localStorage.setItem('stardex_lore', JSON.stringify(LORE_DATA));
+      } catch (err) {
+        showToast('Image too large for localStorage, saved in session');
+      }
+      renderLore();
+      renderEditorChaptersList();
+      resetChapterForm();
+      showToast('Chapter saved! ✦');
+    }
+
+    function syncLoreHubSelect() {
+      const sel = document.getElementById('ch-cat');
+      if (!sel) return;
+      const currentVal = sel.value;
+      const hubs = LORE_DATA.filter(c => !c.parentId);
+      if (!hubs.length) {
+        sel.innerHTML = `<option value="Canon Lore">Canon Lore</option><option value="AU">AU</option>`;
+        return;
+      }
+      sel.innerHTML = hubs.map(h => `<option value="${h.id}">${h.title}</option>`).join('');
+      if (currentVal && hubs.some(h => h.id === currentVal)) {
+        sel.value = currentVal;
+      }
+    }
+
+    function createLoreHub(e) {
+      e.preventDefault();
+      const title = (document.getElementById('hub-title')?.value || '').trim();
+      if (!title) return;
+      const category = document.getElementById('hub-type')?.value || 'AU';
+      const num = (document.getElementById('hub-num')?.value || '').trim() || (category === 'AU' ? 'AU.' : 'ENTRY.');
+      const cw = (document.getElementById('hub-cw')?.value || '').trim() || category;
+      const summary = (document.getElementById('hub-summary')?.value || '').trim() || 'New lore / AU archive.';
+      const hub = {
+        id: `hub-${Date.now()}`,
+        parentId: null,
+        category,
+        num,
+        title,
+        summary,
+        cw,
+        readTime: 'hub',
+        body: summary,
+        image: '',
+        imageName: ''
+      };
+      LORE_DATA.unshift(hub);
+      try {
+        localStorage.setItem('stardex_lore', JSON.stringify(LORE_DATA));
+      } catch (err) {}
+      document.getElementById('hub-title').value = '';
+      document.getElementById('hub-num').value = '';
+      document.getElementById('hub-cw').value = '';
+      document.getElementById('hub-summary').value = '';
+      renderLore();
+      renderEditorChaptersList();
+      const sel = document.getElementById('ch-cat');
+      if (sel) sel.value = hub.id;
+      showToast('Lore / AU created! ✦');
+    }
+
+    function editChapter(id) {
+      syncLoreHubSelect();
+      const ch = LORE_DATA.find(c => c.id === id);
+      if (!ch) return;
+      document.getElementById('ch-id').value = ch.id;
+      const sel = document.getElementById('ch-cat');
+      if (sel) {
+        if (ch.parentId && LORE_DATA.some(h => h.id === ch.parentId)) {
+          sel.value = ch.parentId;
+        } else if (LORE_DATA.some(h => h.id === ch.id)) {
+          sel.value = ch.id;
+        }
+      }
+      document.getElementById('ch-num').value = ch.num;
+      document.getElementById('ch-title').value = ch.title;
+      const summaryEl = document.getElementById('ch-summary');
+      if (summaryEl) summaryEl.value = ch.summary || '';
+      document.getElementById('ch-cw').value = ch.cw;
+      document.getElementById('ch-time').value = ch.readTime || '';
+      document.getElementById('ch-body').value = ch.body;
+      setChapterImagePreview(ch.image || '', ch.imageName || 'saved illustration');
+    }
+
+    function deleteChapter(id) {
+      LORE_DATA = LORE_DATA.filter(c => c.id !== id);
+      localStorage.setItem('stardex_lore', JSON.stringify(LORE_DATA));
+      renderLore();
+      showToast('Chapter removed');
+    }
+
+    function resetChapterForm() {
+      document.getElementById('ch-id').value = '';
+      document.getElementById('ch-num').value = '';
+      document.getElementById('ch-title').value = '';
+      const summaryEl = document.getElementById('ch-summary');
+      if (summaryEl) summaryEl.value = '';
+      document.getElementById('ch-cw').value = '';
+      document.getElementById('ch-time').value = '';
+      document.getElementById('ch-body').value = '';
+      clearChapterImage();
+    }
+
+    function toggleChapterSummary() {
+      const summaryEl = document.getElementById('ch-summary');
+      if (!summaryEl) return;
+      summaryEl.classList.remove('hidden');
+      summaryEl.focus();
+      summaryEl.select();
+      showToast('Add chapter summary ✦');
+    }
+
+    function addUpdate(e) {
+      e.preventDefault();
+      const date = document.getElementById('upd-date').value;
+      const text = document.getElementById('upd-text').value;
+      UPDATES_LOG.unshift({ date, text });
+      localStorage.setItem('stardex_updates', JSON.stringify(UPDATES_LOG));
+      document.getElementById('upd-text').value = '';
+      renderHome();
+      showToast('Update added! ✦');
+    }
+
+    function exportBackupJSON() {
+      const payload = {
+        app: 'stardex',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data: {
+          updates: UPDATES_LOG,
+          lore: LORE_DATA,
+          todo: TODO_ITEMS,
+          ocs: OCS_DATA,
+          creatorPhoto: CREATOR_PHOTO,
+          creatorBio: CREATOR_BIO,
+          socials: SOCIALS_DATA
+        }
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'stardex-backup.json';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Backup exported! 💾');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const data = parsed && parsed.data ? parsed.data : parsed;
+          if (!data || typeof data !== 'object') {
+            showToast('Invalid backup file');
+            return;
+          }
+          if (Array.isArray(data.updates)) {
+            UPDATES_LOG = data.updates;
+            localStorage.setItem('stardex_updates', JSON.stringify(UPDATES_LOG));
+          }
+          if (Array.isArray(data.lore)) {
+            LORE_DATA = data.lore;
+            localStorage.setItem('stardex_lore', JSON.stringify(LORE_DATA));
+          }
+          if (Array.isArray(data.todo)) {
+            TODO_ITEMS = data.todo;
+            localStorage.setItem('stardex_todo', JSON.stringify(TODO_ITEMS));
+          }
+          if (Array.isArray(data.ocs)) {
+            OCS_DATA = data.ocs;
+            localStorage.setItem('stardex_ocs', JSON.stringify(OCS_DATA));
+          }
+          if (typeof data.creatorPhoto === 'string') {
+            CREATOR_PHOTO = data.creatorPhoto;
+            localStorage.setItem('stardex_creator_photo', CREATOR_PHOTO);
+          }
+          if (typeof data.creatorBio === 'string' && data.creatorBio.trim()) {
+            CREATOR_BIO = data.creatorBio;
+            localStorage.setItem('stardex_creator_bio', CREATOR_BIO);
+          }
+          if (Array.isArray(data.socials) && data.socials.length) {
+            SOCIALS_DATA = data.socials;
+            localStorage.setItem('stardex_socials', JSON.stringify(SOCIALS_DATA));
+          }
+          if (Array.isArray(data.wips)) {
+            SKETCHBOOK_WIPS = data.wips;
+            localStorage.setItem('stardex_wips', JSON.stringify(SKETCHBOOK_WIPS));
+          }
+          renderCreatorBio();
+          renderSocials();
+          renderHome();
+          renderOCs('All');
+          renderLore();
+          renderSketchbook();
+          renderTodo();
+          showToast('Backup restored! ✦');
+        } catch (err) {
+          showToast('Could not read backup JSON');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function initStars() {
+      const canvas = document.getElementById('starfield');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        stars = Array.from({ length: 70 }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.4 + 0.4,
+          a: Math.random() * 0.65 + 0.2,
+          s: Math.random() * 0.015 + 0.005
+        }));
+      }
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        stars.forEach(st => {
+          st.a += st.s;
+          if (st.a > 0.9 || st.a < 0.15) st.s *= -1;
+          ctx.fillStyle = `rgba(219, 232, 255, ${st.a})`;
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        requestAnimationFrame(draw);
+      }
+      resize();
+      window.addEventListener('resize', resize);
+      draw();
+    }
+
+    function googleTranslateElementInit() {
+      if (!window.google || !window.google.translate) return;
+      new window.google.translate.TranslateElement({
+        pageLanguage: 'en',
+        autoDisplay: false
+      }, 'google_translate_element');
+    }
+
+    function applySiteLanguage(mode = 'auto') {
+      const saved = localStorage.getItem('stardex_lang') || 'auto';
+      const chosen = mode === 'auto' && saved !== 'auto' && arguments.length === 0 ? saved : mode;
+      try { localStorage.setItem('stardex_lang', chosen); } catch (e) {}
+
+      const browserLang = (navigator.language || 'en').slice(0, 2).toLowerCase();
+      const targetLang = chosen === 'auto' ? browserLang : chosen;
+      const selectEl = document.getElementById('lang-switcher');
+      if (selectEl) selectEl.value = chosen;
+
+      if (!targetLang || targetLang === 'en') {
+        document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+        return;
+      }
+
+      document.cookie = `googtrans=/en/${targetLang}; path=/;`;
+      const combo = document.querySelector('.goog-te-combo');
+      if (combo) {
+        combo.value = targetLang;
+        combo.dispatchEvent(new Event('change'));
+      }
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        const lb = document.getElementById('lightbox-modal');
+        if (lb && !lb.classList.contains('hidden')) {
+          closeLightbox();
+          return;
+        }
+        closeModal('oc-modal');
+        closeModal('oc-form-modal');
+        closeModal('lore-modal');
+      }
+    });
+
+    document.addEventListener('copy', e => {
+      if (e.target && e.target.closest && e.target.closest('#lore-modal-body, #view-lore, #oc-modal-body')) {
+        e.preventDefault();
+        showToast('Lore copy is disabled ✦');
+      }
+    });
+
+    document.addEventListener('contextmenu', e => {
+      if (e.target && e.target.closest && e.target.closest('#lore-modal-body, #view-lore')) {
+        e.preventDefault();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedData();
+      renderCreatorBio();
+      renderSocials();
+      renderHome();
+      renderOCs('All');
+      renderLore();
+      renderSketchbook();
+      renderTodo();
+      initStars();
+      applySiteLanguage('auto');
+      if (!document.getElementById('gt-script')) {
+        const s = document.createElement('script');
+        s.id = 'gt-script';
+        s.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+        document.body.appendChild(s);
+      }
+    });
+  </script>
+</body>
+</html>
