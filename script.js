@@ -481,6 +481,8 @@ function openAddOCModal() {
   document.getElementById('oc-relations').value = '';
   document.getElementById('oc-theme-title').value = '';
   document.getElementById('oc-theme-url').value = '';
+  if (document.getElementById('oc-about-color-1')) document.getElementById('oc-about-color-1').value = '#ffffff';
+  if (document.getElementById('oc-about-color-2')) document.getElementById('oc-about-color-2').value = '#dbe8ff';
   document.getElementById('oc-image-data').value = '';
   document.getElementById('oc-moodboards-data').value = '[]';
   document.getElementById('oc-outfits-data').value = '[]';
@@ -511,6 +513,8 @@ function openEditOCModal(id) {
     .join('\n');
   document.getElementById('oc-theme-title').value = oc.themeSongTitle || '';
   document.getElementById('oc-theme-url').value = oc.themeSongUrl || '';
+  if (document.getElementById('oc-about-color-1')) document.getElementById('oc-about-color-1').value = oc.aboutColor1 || '#ffffff';
+  if (document.getElementById('oc-about-color-2')) document.getElementById('oc-about-color-2').value = oc.aboutColor2 || '#dbe8ff';
   document.getElementById('oc-image-data').value = oc.image || '';
   document.getElementById('oc-moodboards-data').value = JSON.stringify(moods);
   document.getElementById('oc-outfits-data').value = JSON.stringify(outfits);
@@ -582,6 +586,8 @@ function saveOC(e) {
     relations,
     themeSongTitle: (document.getElementById('oc-theme-title').value || '').trim(),
     themeSongUrl: (document.getElementById('oc-theme-url').value || '').trim(),
+    aboutColor1: document.getElementById('oc-about-color-1')?.value || '#ffffff',
+    aboutColor2: document.getElementById('oc-about-color-2')?.value || '#dbe8ff',
     image: document.getElementById('oc-image-data').value || '',
     moodboards,
     outfits
@@ -663,7 +669,7 @@ function openOCModal(id) {
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="rounded-lg border-2 border-twilight/20 bg-white p-3.5">
+          <div class="rounded-lg border-2 border-twilight/20 p-3.5" style="background: linear-gradient(135deg, ${oc.aboutColor1 || '#ffffff'}, ${oc.aboutColor2 || '#dbe8ff'});">
             <div class="text-[10px] uppercase font-bold text-midnight mb-1.5 pb-1 border-b border-dashed border-twilight/25">about</div>
             <p class="text-twilight leading-relaxed whitespace-pre-line">${oc.bio}</p>
           </div>
