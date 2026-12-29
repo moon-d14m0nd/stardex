@@ -462,7 +462,10 @@
             <div class="rounded-xl overflow-hidden border-2 border-pastel-200/40 scrap-shadow bg-[#f6f9ff] text-midnight">
               <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100">
                 <span>☆ manage ocs &amp; photos</span>
-                <button type="button" onclick="openAddOCModal()" class="px-2 py-0.5 rounded bg-pastel-100 text-midnight font-bold text-[10px]">+ add oc</button>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="openEditOCPicker()" class="px-2 py-0.5 rounded bg-pastel-200 text-midnight font-bold text-[10px] hover:bg-pastel-300">✎ edit oc</button>
+                  <button type="button" onclick="openAddOCModal()" class="px-2 py-0.5 rounded bg-pastel-100 text-midnight font-bold text-[10px] hover:bg-pastel-200">+ add oc</button>
+                </div>
               </div>
               <div class="p-4">
                 <div id="editor-ocs-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
@@ -514,19 +517,19 @@
                 <div class="grid grid-cols-2 gap-2">
                   <button type="button" onclick="exportBackupJSON()" class="scrap-btn py-2 px-3 rounded-lg bg-midnight text-pastel-100 font-bold border-2 border-midnight">
                     export ↓
-                  </button>
-                  <label for="backup-import-input" class="scrap-btn cursor-pointer py-2 px-3 rounded-lg bg-pastel-200 text-midnight font-bold border-2 border-twilight/25 text-center">
-                    import ↑
-                  </label>
-                  <input id="backup-import-input" type="file" accept="application/json,.json" onchange="importBackupJSON(event)" class="hidden" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+  <!-- OC Edit Picker Modal -->
+  <div id="oc-edit-picker-modal" class="hidden fixed inset-0 z-50 bg-midnight/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)closeModal('oc-edit-picker-modal')">
+    <div class="w-full max-w-md min-w-[280px] max-h-[85vh] overflow-y-auto rounded-xl border-2 border-pastel-200/50 scrap-shadow bg-[#f6f9ff] text-midnight">
+      <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100 sticky top-0 z-10">
+        <span>edit_oc_picker.exe</span>
+        <button type="button" onclick="closeModal('oc-edit-picker-modal')" class="w-6 h-6 rounded-sm bg-pastel-100 text-midnight flex items-center justify-center border border-midnight/40 hover:bg-pastel-200">×</button>
       </div>
-    </section>
-  </main>
+      <div class="p-4 space-y-2.5 font-mono text-xs">
+        <p class="text-[11px] text-twilight/75">choose an existing OC to edit:</p>
+        <div id="oc-edit-picker-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- OC Add/Edit Modal -->
   <div id="oc-form-modal" class="hidden fixed inset-0 z-50 bg-midnight/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)closeModal('oc-form-modal')">
@@ -948,21 +951,24 @@ Sometimes I like to tell funny and random things to cheer up the people around m
       showToast('Creator photo reset');
     }
 
-    function renderEditorOCsList() {
-      const list = document.getElementById('editor-ocs-list');
-      if (!list) return;
-      list.innerHTML = OCS_DATA.map(oc => `
-        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#e8f1ff] border border-twilight/20 font-mono text-xs">
-          <div class="min-w-0">
-            <div class="font-bold text-midnight truncate">${oc.name}</div>
-            <div class="text-[10px] text-twilight/70">${oc.category}${oc.image ? ' • 📷' : ''}</div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="openEditOCModal('${oc.id}')" class="px-2 py-1 rounded bg-white border border-twilight/25 hover:bg-pastel-200">photo / edit</button>
-            <button type="button" onclick="deleteOC('${oc.id}')" class="px-2 py-1 rounded bg-rose-100 text-rose-700 border border-rose-200 hover:bg-rose-200">×</button>
-          </div>
-        </div>
-      `).join('');
+    function openEditOCPicker() {
+      const list = document.getElementById('oc-edit-picker-list');
+      if (list) {
+        if (!OCS_DATA.length) {
+          list.innerHTML = `<div class="p-3 rounded-lg bg-[#e8f1ff] border border-twilight/20 text-center text-twilight/70">no OCs yet.</div>`;
+        } else {
+          list.innerHTML = OCS_DATA.map(oc => `
+            <button type="button" onclick="closeModal('oc-edit-picker-modal'); openEditOCModal('${oc.id}')" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg bg-[#e8f1ff] border-2 border-twilight/20 hover:bg-pastel-200 text-left transition">
+              <div class="min-w-0">
+                <div class="font-bold text-midnight truncate">${oc.name}</div>
+                <div class="text-[10px] text-twilight/70">${oc.category}${oc.role ? ` • ${oc.role}` : ''}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-white text-midnight font-bold text-[10px] border border-twilight/20 shrink-0">edit →</span>
+            </button>
+          `).join('');
+        }
+      }
+      document.getElementById('oc-edit-picker-modal').classList.remove('hidden');
     }
 
     function openAddOCModal() {
@@ -1101,6 +1107,46 @@ Sometimes I like to tell funny and random things to cheer up the people around m
       showToast('OC saved! ☆');
     }
 
+    function renderEditorOCsList() {
+      const list = document.getElementById('editor-ocs-list');
+      if (!list) return;
+      list.innerHTML = OCS_DATA.map(oc => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#e8f1ff] border border-twilight/20 font-mono text-xs">
+          <div class="min-w-0">
+            <div class="font-bold text-midnight truncate">${oc.name}</div>
+            <div class="text-[10px] text-twilight/70">${oc.category}${oc.image ? ' • 📷' : ''}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openEditOCModal('${oc.id}')" class="px-2 py-1 rounded bg-white border border-twilight/25 hover:bg-pastel-200">edit</button>
+            <button type="button" onclick="deleteOC('${oc.id}')" class="px-2 py-1 rounded bg-rose-100 text-rose-700 border border-rose-200 hover:bg-rose-200">×</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function deleteOC(id) {
+      OCS_DATA = OCS_DATA.filter(o => o.id !== id);
+      try { localStorage.setItem('stardex_ocs', JSON.stringify(OCS_DATA)); } catch (err) {}
+      renderEditorOCsList();
+      showToast('OC removed');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function toggleThemeSongFields() {
+      const titleInput = document.getElementById('oc-theme-title');
+      const wrap = document.getElementById('oc-theme-fields');
+      if (wrap) wrap.classList.remove('hidden');
+      if (titleInput) {
+        titleInput.focus();
+        titleInput.select();
+      }
+      showToast('Add or change theme song 🎵');
+    }
+
     function getStardexPayload() {
       return {
         updates: UPDATES_LOG,
@@ -1164,6 +1210,24 @@ Sometimes I like to tell funny and random things to cheer up the people around m
       } else if (err) {
         err.classList.remove('hidden');
       }
+    }
+
+    function renderEditorChaptersList() {
+      syncLoreHubSelect();
+      const list = document.getElementById('editor-chapters-list');
+      if (!list) return;
+      list.innerHTML = LORE_DATA.map(ch => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#e8f1ff] border border-twilight/20 font-mono text-xs">
+          <div class="min-w-0">
+            <div class="font-bold text-midnight truncate">${ch.num || 'CH'} — ${ch.title}</div>
+            <div class="text-[10px] text-twilight/70 uppercase">${ch.category}${ch.image ? ' • 📎 img' : ''}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="editChapter('${ch.id}')" class="px-2 py-1 rounded bg-white border border-twilight/25 hover:bg-pastel-200">edit</button>
+            <button type="button" onclick="deleteChapter('${ch.id}')" class="px-2 py-1 rounded bg-rose-100 text-rose-700 border border-rose-200 hover:bg-rose-200">×</button>
+          </div>
+        </div>
+      `).join('');
     }
 
     function lockEditor() {
@@ -1521,6 +1585,7 @@ Sometimes I like to tell funny and random things to cheer up the people around m
 
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
+        closeModal('oc-edit-picker-modal');
         closeModal('oc-form-modal');
       }
     });
