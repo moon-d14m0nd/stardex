@@ -637,7 +637,8 @@
   <div id="google_translate_element" class="hidden" aria-hidden="true"></div>
 
   <script>
-    const EDITOR_PASSWORD = 'feh4ever';
+    const STARDEX_API_URL = 'https://stardex-api.ayumi-d14m0nd.workers.dev';
+    let ADMIN_SESSION_TOKEN = '';
 
     const DEFAULT_CREATOR_BIO = `✦ ꒰ My name is ███████, but You can call me by the name of My main Oc Ayumi
 Ayu and Feh are for friends only (but you can use Feh if you're talking abt my sona)
@@ -1100,54 +1101,56 @@ Sometimes I like to tell funny and random things to cheer up the people around m
       showToast('OC saved! ☆');
     }
 
-    function deleteOC(id) {
-      OCS_DATA = OCS_DATA.filter(o => o.id !== id);
+    function getStardexPayload() {
+      return {
+        updates: UPDATES_LOG,
+        lore: LORE_DATA,
+        todo: TODO_ITEMS,
+        ocs: OCS_DATA,
+        wips: SKETCHBOOK_WIPS,
+        creatorPhoto: CREATOR_PHOTO,
+        creatorBio: CREATOR_BIO,
+        socials: SOCIALS_DATA
+      };
+    }
+
+    async function syncStateToCloud(tokenOverride = '') {
+      const token = tokenOverride || ADMIN_SESSION_TOKEN;
+      if (!token) return false;
       try {
-        localStorage.setItem('stardex_ocs', JSON.stringify(OCS_DATA));
-      } catch (err) {}
-      renderEditorOCsList();
-      showToast('OC removed');
-    }
-
-    function toggleThemeSongFields() {
-      const titleInput = document.getElementById('oc-theme-title');
-      const wrap = document.getElementById('oc-theme-fields');
-      if (wrap) wrap.classList.remove('hidden');
-      if (titleInput) {
-        titleInput.focus();
-        titleInput.select();
+        const res = await fetch(`${STARDEX_API_URL}/state`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ data: getStardexPayload() })
+        });
+        if (res.status === 401) {
+          showToast('Wrong password, try again!');
+          return false;
+        }
+        if (!res.ok) {
+          showToast('Could not sync with Worker');
+          return false;
+        }
+        return true;
+      } catch (err) {
+        showToast('Network error syncing state');
+        return false;
       }
-      showToast('Add or change theme song 🎵');
     }
 
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.add('hidden');
-    }
-
-    function renderEditorChaptersList() {
-      syncLoreHubSelect();
-      const list = document.getElementById('editor-chapters-list');
-      if (!list) return;
-      list.innerHTML = LORE_DATA.map(ch => `
-        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#e8f1ff] border border-twilight/20 font-mono text-xs">
-          <div class="min-w-0">
-            <div class="font-bold text-midnight truncate">${ch.num || 'CH'} — ${ch.title}</div>
-            <div class="text-[10px] text-twilight/70 uppercase">${ch.category}${ch.image ? ' • 📎 img' : ''}</div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="editChapter('${ch.id}')" class="px-2 py-1 rounded bg-white border border-twilight/25 hover:bg-pastel-200">edit</button>
-            <button type="button" onclick="deleteChapter('${ch.id}')" class="px-2 py-1 rounded bg-rose-100 text-rose-700 border border-rose-200 hover:bg-rose-200">×</button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function unlockEditor(e) {
+    async function unlockEditor(e) {
       e.preventDefault();
       const input = document.getElementById('editor-pass-input');
       const err = document.getElementById('editor-pass-error');
-      if (input && input.value === EDITOR_PASSWORD) {
+      const candidate = (input?.value || '').trim();
+      if (!candidate) return;
+
+      const ok = await syncStateToCloud(candidate);
+      if (ok) {
+        ADMIN_SESSION_TOKEN = candidate;
         if (err) err.classList.add('hidden');
         document.getElementById('editor-lock').classList.add('hidden');
         document.getElementById('editor-panel').classList.remove('hidden');
@@ -1157,13 +1160,14 @@ Sometimes I like to tell funny and random things to cheer up the people around m
         renderCreatorBio();
         renderSketchbook();
         renderSocials();
-        showToast('Editor unlocked! ✦');
+        showToast('Editor unlocked & synced! ✦');
       } else if (err) {
         err.classList.remove('hidden');
       }
     }
 
     function lockEditor() {
+      ADMIN_SESSION_TOKEN = '';
       const input = document.getElementById('editor-pass-input');
       if (input) input.value = '';
       document.getElementById('editor-panel').classList.add('hidden');
