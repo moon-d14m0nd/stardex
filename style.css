@@ -1,0 +1,31 @@
+body { background-color: #090e1a; color: #eef4ff; background-image: radial-gradient(rgba(183, 211, 255, 0.16) 1px, transparent 1px); background-size: 26px 26px; overflow-x: hidden; }
+
+.paper-grid { background-color: #f6f9ff; background-image: linear-gradient(to right, rgba(143, 184, 255, 0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(143, 184, 255, 0.22) 1px, transparent 1px); background-size: 22px 22px; color: #131d36; }
+
+.washi-tape { background: repeating-linear-gradient( -45deg, rgba(183, 211, 255, 0.72), rgba(183, 211, 255, 0.72) 8px, rgba(219, 232, 255, 0.85) 8px, rgba(219, 232, 255, 0.85) 16px ); box-shadow: 0 3px 8px rgba(9, 14, 26, 0.28); backdrop-filter: blur(2px); }
+
+.washi-tape-grid { background-color: rgba(143, 184, 255, 0.7); background-image: linear-gradient(to right, rgba(255, 255, 255, 0.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.45) 1px, transparent 1px); background-size: 10px 10px; box-shadow: 0 3px 8px rgba(9, 14, 26, 0.28); }
+
+.scrap-shadow { box-shadow: 6px 6px 0px rgba(19, 29, 54, 0.85); }
+
+.torn-bottom { position: relative; } .torn-bottom::after { content: ""; position: absolute; left: 0; right: 0; bottom: -14px; height: 16px; background-image: linear-gradient(135deg, #f6f9ff 25%, transparent 25%), linear-gradient(225deg, #f6f9ff 25%, transparent 25%); background-size: 28px 28px; background-position: 0 0; }
+
+.retro-bar { background: linear-gradient(90deg, #0f1b38 0%, #1e3a8a 60%, #7aa9ff 100%); }
+
+@keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } } .marquee-track { display: flex; width: max-content; animation: marquee 28s linear infinite; }
+
+#starfield { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+
+#toast { transition: transform 0.28s ease, opacity 0.28s ease; }
+
+.nav-btn.active { background-color: #dbe8ff; color: #090e1a; box-shadow: 2px 2px 0px #8fb8ff; }
+
+.scrap-btn { transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease; } .scrap-btn:hover { transform: translate(-1px, -1px); } .scrap-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px #131d36 !important; }
+
+.view-section { display: none; animation: fadeUp 0.28s ease; } .view-section.active { display: block; }
+
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.spiral-ring { width: 18px; height: 8px; border-radius: 999px; background: linear-gradient(90deg, #64748b, #e2e8f0, #94a3b8); box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35); }
+
+.no-copy { -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; -webkit-touch-callout: none; }
