@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ocs — stardex</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Gaegu:wght@400;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            midnight: '#090e1a',
+            twilight: '#131d36',
+            pastel: {
+              100: '#eef4ff',
+              200: '#dbe8ff',
+              300: '#b7d3ff',
+              400: '#8fb8ff',
+            }
+          },
+          fontFamily: {
+            serif: ['Instrument Serif', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['Space Mono', 'monospace'],
+            cute: ['Gaegu', 'Fredoka', 'cursive'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #090e1a;
+      color: #eef4ff;
+      background-image: radial-gradient(rgba(183, 211, 255, 0.16) 1px, transparent 1px);
+      background-size: 26px 26px;
+      overflow-x: hidden;
+    }
+
+    .paper-grid {
+      background-color: #f6f9ff;
+      background-image:
+        linear-gradient(to right, rgba(143, 184, 255, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(143, 184, 255, 0.22) 1px, transparent 1px);
+      background-size: 22px 22px;
+      color: #131d36;
+    }
+
+    .washi-tape {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(183, 211, 255, 0.72),
+        rgba(183, 211, 255, 0.72) 8px,
+        rgba(219, 232, 255, 0.85) 8px,
+        rgba(219, 232, 255, 0.85) 16px
+      );
+      box-shadow: 0 3px 8px rgba(9, 14, 26, 0.28);
+      backdrop-filter: blur(2px);
+    }
+
+    .washi-tape-grid {
+      background-color: rgba(143, 184, 255, 0.7);
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.45) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.45) 1px, transparent 1px);
+      background-size: 10px 10px;
+      box-shadow: 0 3px 8px rgba(9, 14, 26, 0.28);
+    }
+
+    .scrap-shadow {
+      box-shadow: 6px 6px 0px rgba(19, 29, 54, 0.85);
+    }
+
+    .torn-bottom {
+      position: relative;
+    }
+    .torn-bottom::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -14px;
+      height: 16px;
+      background-image: linear-gradient(135deg, #f6f9ff 25%, transparent 25%),
+                        linear-gradient(225deg, #f6f9ff 25%, transparent 25%);
+      background-size: 28px 28px;
+      background-position: 0 0;
+    }
+
+    .retro-bar {
+      background: linear-gradient(90deg, #0f1b38 0%, #1e3a8a 60%, #7aa9ff 100%);
+    }
+
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marquee 28s linear infinite;
+    }
+
+    #starfield {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #toast {
+      transition: transform 0.28s ease, opacity 0.28s ease;
+    }
+
+    .nav-btn.active {
+      background-color: #dbe8ff;
+      color: #090e1a;
+      box-shadow: 2px 2px 0px #8fb8ff;
+    }
+
+    .scrap-btn {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+    }
+    .scrap-btn:hover {
+      transform: translate(-1px, -1px);
+    }
+    .scrap-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #131d36 !important;
+    }
+
+    .view-section {
+      display: none;
+      animation: fadeUp 0.28s ease;
+    }
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .spiral-ring {
+      width: 18px;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #64748b, #e2e8f0, #94a3b8);
+      box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    .no-copy {
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans selection:bg-pastel-300 selection:text-midnight">
+  <canvas id="starfield"></canvas>
+
+  <!-- Top Marquee Bar -->
+  <div class="relative z-40 bg-pastel-100 text-midnight border-b-2 border-midnight overflow-hidden py-1.5 font-mono text-[10px] sm:text-xs font-bold tracking-widest uppercase">
+    <div class="marquee-track">
+      <div class="flex items-center gap-8 pr-8">
+        <span>♡ GRAB A CUP OF TEA &amp; READ SOME LORE</span>
+        <span>✦ WELCOME TO STARDEX ARCHIVE</span>
+        <span>☾ MOONLIGHT.X • @MOON_D14M0ND</span>
+        <span>☆ OCs, LORE, AU &amp; MORE!!</span>
+      </div>
+      <div class="flex items-center gap-8 pr-8" aria-hidden="true">
+        <span>♡ GRAB A CUP OF TEA &amp; READ SOME LORE</span>
+        <span>✦ WELCOME TO STARDEX ARCHIVE</span>
+        <span>☾ MOONLIGHT.X • @MOON_D14M0ND</span>
+        <span>☆ OCs, LORE, AU &amp; MORE!!</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-40 bg-midnight/90 backdrop-blur-md border-b border-pastel-200/20">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="index.html" class="flex items-center gap-3 text-left group focus:outline-none">
+        <div class="relative w-10 h-10 rounded-full bg-pastel-100 border-2 border-twilight flex items-center justify-center shadow-[3px_3px_0_#8fb8ff] group-hover:scale-105 transition-transform">
+          <svg class="w-5 h-5 text-twilight" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12.5 3.2a8.8 8.8 0 1 0 8.3 11.7 7 7 0 0 1-8.3-11.7Z" />
+            <path d="M18.5 4.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" />
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <div class="font-serif text-xl font-bold tracking-tight text-pastel-100">stardex</div>
+          <div class="font-mono text-[11px] text-pastel-400 tracking-wide">Moonlight.X</div>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-2 font-mono text-xs">
+        <a href="index.html" class="nav-btn px-3.5 py-2 rounded-lg text-pastel-100/90 hover:bg-pastel-200/15 transition">☾ home</a>
+        <a href="ocs.html" class="nav-btn active px-3.5 py-2 rounded-lg text-pastel-100/90 hover:bg-pastel-200/15 transition">☆ ocs</a>
+        <a href="lore.html" class="nav-btn px-3.5 py-2 rounded-lg text-pastel-100/90 hover:bg-pastel-200/15 transition">♡ lore &amp; aus</a>
+        <a href="sketchbook.html" class="nav-btn px-3.5 py-2 rounded-lg text-pastel-100/90 hover:bg-pastel-200/15 transition">಄ wips</a>
+        <a href="about.html" class="nav-btn px-3.5 py-2 rounded-lg text-pastel-100/90 hover:bg-pastel-200/15 transition">✦ about</a>
+        <a href="editor.html" class="nav-btn px-3.5 py-2 rounded-lg border border-pastel-300/40 text-pastel-200 hover:bg-pastel-200/20 transition">✎ edit</a>
+        <select id="lang-switcher" onchange="applySiteLanguage(this.value)" aria-label="Site language" class="px-2.5 py-2 rounded-lg bg-twilight text-pastel-100 border border-pastel-300/40 font-mono text-xs focus:outline-none">
+          <option value="auto">🌐 auto</option>
+          <option value="en">EN</option>
+          <option value="pt">PT</option>
+          <option value="es">ES</option>
+          <option value="ja">JA</option>
+        </select>
+      </nav>
+
+      <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg border border-pastel-200/30 text-pastel-100 hover:bg-pastel-200/10" aria-label="Toggle menu">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    </div>
+
+    <div id="mobile-menu" class="hidden md:hidden border-t border-pastel-200/15 bg-midnight/95 px-4 py-3 flex flex-wrap gap-2 font-mono text-xs">
+      <a href="index.html" class="nav-btn px-3 py-2 rounded-lg text-pastel-100">☾ home</a>
+      <a href="ocs.html" class="nav-btn active px-3 py-2 rounded-lg text-pastel-100">☆ ocs</a>
+      <a href="lore.html" class="nav-btn px-3 py-2 rounded-lg text-pastel-100">♡ lore &amp; aus</a>
+      <a href="sketchbook.html" class="nav-btn px-3 py-2 rounded-lg text-pastel-100">಄ wips</a>
+      <a href="about.html" class="nav-btn px-3 py-2 rounded-lg text-pastel-100">✦ about</a>
+      <a href="editor.html" class="nav-btn px-3 py-2 rounded-lg border border-pastel-300/40 text-pastel-200">✎ edit</a>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-8 pb-20 space-y-10">
+    <section id="view-ocs" class="view-section active space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span class="font-mono text-xs text-pastel-300 uppercase tracking-widest">character archive</span>
+          <h2 class="font-serif text-4xl sm:text-5xl text-pastel-100">ocs &amp; sonas</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+          <button data-oc-filter="All" onclick="renderOCs('All')" class="oc-filter px-3 py-1.5 rounded-lg bg-pastel-200 text-midnight font-semibold">all</button>
+          <button data-oc-filter="Main" onclick="renderOCs('Main')" class="oc-filter px-3 py-1.5 rounded-lg bg-twilight text-pastel-100 border border-pastel-200/25">main</button>
+          <button data-oc-filter="AU" onclick="renderOCs('AU')" class="oc-filter px-3 py-1.5 rounded-lg bg-twilight text-pastel-100 border border-pastel-200/25">au</button>
+          <button data-oc-filter="Side" onclick="renderOCs('Side')" class="oc-filter px-3 py-1.5 rounded-lg bg-twilight text-pastel-100 border border-pastel-200/25">side</button>
+          <button type="button" onclick="openRandomOC()" class="scrap-btn px-3 py-1.5 rounded-lg bg-midnight text-pastel-100 border border-pastel-300/40 font-semibold">🎲 random_oc.exe</button>
+        </div>
+      </div>
+      <div id="oc-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+  </main>
+
+  <!-- OC Detail Modal -->
+  <div id="oc-modal" class="hidden fixed inset-0 z-50 bg-midnight/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)closeModal('oc-modal')">
+    <div class="w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-xl border-2 border-pastel-200/50 scrap-shadow bg-[#f6f9ff] text-midnight">
+      <div class="retro-bar px-4 py-2.5 flex items-center justify-between font-mono text-xs font-bold text-pastel-100 sticky top-0 z-10">
+        <span id="oc-modal-title">oc_sheet.dat</span>
+        <button type="button" onclick="closeModal('oc-modal')" class="w-6 h-6 rounded-sm bg-pastel-100 text-midnight flex items-center justify-center border border-midnight/40">×</button>
+      </div>
+      <div id="oc-modal-body" class="p-4 sm:p-6"></div>
+    </div>
+  </div>
+
+  <!-- Lightbox / Zoom Modal -->
+  <div id="lightbox-modal" class="hidden fixed inset-0 z-[60] bg-midnight/95 backdrop-blur-md flex flex-col" onclick="if(event.target===this)closeLightbox()">
+    <div class="retro-bar px-4 py-2.5 flex items-center justify-between gap-3 font-mono text-xs font-bold text-pastel-100 border-b border-pastel-200/25">
+      <span id="lightbox-caption" class="truncate">attachment_viewer.png</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="adjustLightboxZoom(-0.35)" class="px-2.5 py-1 rounded-sm bg-pastel-100 text-midnight border border-midnight/40 hover:bg-pastel-200" aria-label="Zoom out">-</button>
+        <button type="button" onclick="resetLightboxZoom()" id="lightbox-zoom-label" class="px-2.5 py-1 rounded-sm bg-twilight text-pastel-100 border border-pastel-200/30 hover:bg-midnight">100%</button>
+        <button type="button" onclick="adjustLightboxZoom(0.35)" class="px-2.5 py-1 rounded-sm bg-pastel-100 text-midnight border border-midnight/40 hover:bg-pastel-200" aria-label="Zoom in">+</button>
+        <button type="button" onclick="downloadLightboxImage()" class="px-3 py-1 rounded-sm bg-pastel-200 text-midnight border border-midnight/40 hover:bg-pastel-300">save ↓</button>
+        <button type="button" onclick="closeLightbox()" class="w-6 h-6 rounded-sm bg-pastel-100 text-midnight flex items-center justify-center border border-midnight/40 hover:bg-pastel-200" aria-label="Close lightbox">×</button>
+      </div>
+    </div>
+    <div class="flex-1 overflow-auto flex items-center justify-center p-4 sm:p-8 select-none" onwheel="handleLightboxWheel(event)" onclick="if(event.target===this)closeLightbox()">
+      <img id="lightbox-img" src="" alt="Attachment preview" class="max-w-full max-h-[82vh] object-contain rounded-lg border-2 border-pastel-200/30 shadow-2xl transition-transform duration-150 origin-center cursor-zoom-in" onclick="toggleLightboxQuickZoom()" />
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 opacity-0 translate-y-4 pointer-events-none bg-pastel-200 text-midnight font-mono text-xs font-bold px-4 py-2.5 rounded-lg border-2 border-midnight scrap-shadow"></div>
+  <div id="google_translate_element" class="hidden" aria-hidden="true"></div>
+
+  <script>
+    let OCS_DATA = [
+      {
+        id: 'oc-ayumi',
+        name: 'Ayumi',
+        age: '17',
+        category: 'Main',
+        pronouns: 'she/her',
+        role: 'Main OC',
+        shortDesc: 'Quiet observer of the midnight archive.',
+        bio: 'Calm, observant, and guarded beneath a quiet midnight facade.',
+        loreResume: 'Linked to the fracture of the first moon and the silent library logs.',
+        more: 'Likes: black tea, rain on glass, star charts. Trivia: rarely blinks first.',
+        relations: [{ name: 'Feh', label: 'companion / AU' }],
+        image: '',
+        moodboards: [],
+        outfits: []
+      },
+      {
+        id: 'oc-feh',
+        name: 'Feh',
+        age: '???',
+        category: 'AU',
+        pronouns: 'she/they',
+        role: 'Sona / AU',
+        shortDesc: 'Starry-eyed companion from side timelines.',
+        bio: 'Starry-eyed companion from the Moonlight.X side archives.',
+        loreResume: 'Carries spare ribbons and backup memory tapes across AUs.',
+        more: 'Likes: stickers, late-night doodles, playlists.',
+        relations: [{ name: 'Ayumi', label: 'main counterpart' }],
+        image: '',
+        moodboards: [],
+        outfits: []
+      }
+    ];
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+      }, 2400);
+    }
+
+    function toggleMobileMenu() {
+      const menu = document.getElementById('mobile-menu');
+      if (menu) menu.classList.toggle('hidden');
+    }
+
+    function loadSavedData() {
+      try {
+        const ocs = JSON.parse(localStorage.getItem('stardex_ocs') || 'null');
+        if (Array.isArray(ocs) && ocs.length) OCS_DATA = ocs;
+      } catch (err) {}
+    }
+
+    function renderOCs(filter = 'All') {
+      const grid = document.getElementById('oc-grid');
+      if (grid) {
+        document.querySelectorAll('.oc-filter').forEach(btn => {
+          const active = btn.dataset.ocFilter === filter;
+          btn.className = active
+            ? 'oc-filter px-3 py-1.5 rounded-lg bg-pastel-200 text-midnight font-semibold'
+            : 'oc-filter px-3 py-1.5 rounded-lg bg-twilight text-pastel-100 border border-pastel-200/25';
+        });
+        const list = filter === 'All' ? OCS_DATA : OCS_DATA.filter(o => o.category === filter);
+        grid.innerHTML = list.map(oc => `
+          <button onclick="openOCModal('${oc.id}')" class="text-left bg-[#f8fbff] text-midnight p-3.5 pb-5 rounded-sm border border-twilight/20 scrap-shadow hover:-translate-y-1 transition-transform">
+            <div class="aspect-[4/3] rounded-sm overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#93c5fd] flex items-center justify-center mb-3">
+              ${oc.image
+                ? `<img src="${oc.image}" alt="${oc.name}" class="w-full h-full object-cover" />`
+                : `<span class="text-4xl text-pastel-100">☾</span>`}
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-cute text-lg font-bold">${oc.name}</h3>
+              <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-pastel-200">${oc.category}</span>
+            </div>
+            <p class="font-mono text-[11px] text-twilight/70 mt-1">${oc.role}</p>
+          </button>
+        `).join('');
+      }
+    }
+
+    function openOCModal(id) {
+      const oc = OCS_DATA.find(o => o.id === id);
+      if (!oc) return;
+      const moods = Array.isArray(oc.moodboards) ? oc.moodboards : [];
+      const outfits = Array.isArray(oc.outfits) ? oc.outfits : [];
+      const relations = Array.isArray(oc.relations) ? oc.relations : [];
+      const hasTheme = Boolean(oc.themeSongTitle || oc.themeSongUrl);
+      document.getElementById('oc-modal-title').textContent = `${oc.name.toLowerCase()}_sheet.dat`;
+      document.getElementById('oc-modal-body').innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div class="lg:col-span-4 rounded-xl border-2 border-twilight/25 bg-[#e8f1ff] p-3 flex flex-col">
+            <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-twilight/70 mb-2">
+              <span>ref_attachment</span>
+              <span>${oc.category}</span>
+            </div>
+            <div class="flex-1 min-h-[300px] lg:min-h-[420px] rounded-lg border-2 border-dashed border-twilight/30 bg-white/70 overflow-hidden flex items-center justify-center">
+              ${oc.image
+                ? `<img src="${oc.image}" alt="${oc.name} reference" onclick="openLightbox(this.src, '${oc.name} — main ref', '${oc.name.toLowerCase()}-ref.png')" class="w-full h-full object-cover cursor-zoom-in hover:opacity-95 transition" />`
+                : `<div class="text-center p-4 font-mono text-xs text-twilight/60"><div class="text-4xl mb-2">☾</div>attach main OC ref in admin</div>`}
+            </div>
+          </div>
+
+          <div class="lg:col-span-8 space-y-3 font-mono text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="sm:col-span-2 rounded-lg border-2 border-twilight/20 bg-white px-4 py-3">
+                <div class="text-[10px] uppercase text-twilight/60">name</div>
+                <div class="font-cute text-2xl font-bold text-midnight leading-tight">${oc.name}</div>
+                <div class="text-[11px] text-twilight/75">${oc.role || 'OC'}</div>
+              </div>
+              <div class="rounded-lg border-2 border-twilight/20 bg-[#e8f1ff] px-4 py-3 flex flex-col justify-center">
+                <div class="text-[10px] uppercase text-twilight/60">age / pronouns</div>
+                <div class="font-bold text-midnight text-sm">${oc.age || '???'} • ${oc.pronouns || 'she/her'}</div>
+              </div>
+            </div>
+
+            <div class="rounded-lg border-2 border-twilight/20 bg-[#e8f1ff] px-4 py-3">
+              <div class="text-[10px] uppercase text-twilight/60 mb-1">little description</div>
+              <div class="text-midnight italic">${oc.shortDesc || oc.bio}</div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="rounded-lg border-2 border-twilight/20 bg-white p-3.5">
+                <div class="text-[10px] uppercase font-bold text-midnight mb-1.5 pb-1 border-b border-dashed border-twilight/25">about</div>
+                <p class="text-twilight leading-relaxed whitespace-pre-line">${oc.bio}</p>
+              </div>
+              <div class="rounded-lg border-2 border-twilight/20 bg-white p-3.5">
+                <div class="text-[10px] uppercase font-bold text-midnight mb-1.5 pb-1 border-b border-dashed border-twilight/25">lore resume</div>
+                <p class="text-twilight leading-relaxed whitespace-pre-line">${oc.loreResume || 'No lore resume added yet.'}</p>
+              </div>
+            </div>
+
+            <div class="rounded-lg border-2 border-twilight/20 bg-white p-3.5">
+              <div class="text-[10px] uppercase font-bold text-midnight mb-1.5 pb-1 border-b border-dashed border-twilight/25">more</div>
+              <p class="text-twilight leading-relaxed whitespace-pre-line">${oc.more || 'Extra trivia, likes & notes.'}</p>
+            </div>
+
+            ${hasTheme ? `
+              <div class="rounded-lg overflow-hidden border-2 border-twilight/25 bg-[#e8f1ff]">
+                <div class="retro-bar px-3 py-1.5 flex items-center justify-between text-[10px] font-bold text-pastel-100">
+                  <span>♫ now_playing</span>
+                  <span>theme song</span>
+                </div>
+                <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-midnight truncate">${oc.themeSongTitle || 'Theme Song'}</div>
+                    ${oc.themeSongUrl ? `<div class="text-[10px] text-twilight/70 truncate">${oc.themeSongUrl}</div>` : ''}
+                  </div>
+                  ${oc.themeSongUrl
+                    ? `<a href="${oc.themeSongUrl}" target="_blank" rel="noopener noreferrer" class="scrap-btn px-3 py-1.5 rounded-lg bg-midnight text-pastel-100 font-bold text-[11px] shrink-0">listen ↗</a>`
+                    : `<span class="px-2.5 py-1 rounded bg-pastel-200 text-midnight font-bold text-[10px] shrink-0">tape</span>`}
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="rounded-lg border-2 border-twilight/20 bg-white p-3.5">
+              <div class="text-[10px] uppercase font-bold text-midnight mb-2 pb-1 border-b border-dashed border-twilight/25">♡ relationships / dynamics</div>
+              ${relations.length ? `
+                <div class="flex flex-wrap gap-2">
+                  ${relations.map(rel => {
+                    const target = OCS_DATA.find(o => o.name.toLowerCase() === rel.name.toLowerCase());
+                    return target
+                      ? `<button type="button" onclick="openOCModal('${target.id}')" class="scrap-btn px-3 py-1.5 rounded-lg bg-[#e8f1ff] border-2 border-twilight/25 hover:bg-pastel-200 text-left"><span class="font-bold text-midnight">${rel.name}</span> <span class="text-[10px] text-twilight/75">• ${rel.label} ↗</span></button>`
+                      : `<span class="px-3 py-1.5 rounded-lg bg-[#e8f1ff] border border-twilight/20"><span class="font-bold text-midnight">${rel.name}</span> <span class="text-[10px] text-twilight/75">• ${rel.label}</span></span>`;
+                  }).join('')}
+                </div>
+              ` : `<div class="text-[11px] text-twilight/60">no dynamics listed yet</div>`}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="rounded-lg border-2 border-twilight/20 bg-[#e8f1ff] p-3">
+                <div class="text-[10px] uppercase font-bold text-midnight mb-2">✦ moodboards (${moods.length})</div>
+                ${moods.length
+                  ? `<div class="grid grid-cols-2 gap-2">${moods.map((src, i) => `<img src="${src}" alt="Moodboard ${i + 1}" onclick="openLightbox(this.src, '${oc.name} — moodboard #${i + 1}', '${oc.name.toLowerCase()}-moodboard-${i + 1}.png')" class="w-full h-24 object-cover rounded border border-twilight/20 bg-white cursor-zoom-in hover:opacity-90 transition" />`).join('')}</div>`
+                  : `<div class="text-[11px] text-twilight/60">no moodboards attached</div>`}
+              </div>
+              <div class="rounded-lg border-2 border-twilight/20 bg-[#e8f1ff] p-3">
+                <div class="text-[10px] uppercase font-bold text-midnight mb-2">👗 outfits (${outfits.length})</div>
+                ${outfits.length
+                  ? `<div class="grid grid-cols-2 gap-2">${outfits.map((src, i) => `<img src="${src}" alt="Outfit ${i + 1}" onclick="openLightbox(this.src, '${oc.name} — outfit #${i + 1}', '${oc.name.toLowerCase()}-outfit-${i + 1}.png')" class="w-full h-24 object-cover rounded border border-twilight/20 bg-white cursor-zoom-in hover:opacity-90 transition" />`).join('')}</div>`
+                  : `<div class="text-[11px] text-twilight/60">no outfits attached</div>`}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('oc-modal').classList.remove('hidden');
+    }
+
+    function openRandomOC() {
+      if (!Array.isArray(OCS_DATA) || !OCS_DATA.length) {
+        showToast('No OCs available yet!');
+        return;
+      }
+      const picked = OCS_DATA[Math.floor(Math.random() * OCS_DATA.length)];
+      openOCModal(picked.id);
+      showToast(`🎲 random_oc.exe → ${picked.name}`);
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    let lightboxScale = 1;
+    let lightboxFilename = 'attachment.png';
+
+    function openLightbox(src, caption = 'attachment', filename = 'attachment.png') {
+      if (!src) return;
+      const modal = document.getElementById('lightbox-modal');
+      const img = document.getElementById('lightbox-img');
+      const cap = document.getElementById('lightbox-caption');
+      if (!modal || !img) return;
+      lightboxFilename = filename || 'attachment.png';
+      img.src = src;
+      if (cap) cap.textContent = caption || lightboxFilename;
+      resetLightboxZoom();
+      modal.classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      const modal = document.getElementById('lightbox-modal');
+      const img = document.getElementById('lightbox-img');
+      if (modal) modal.classList.add('hidden');
+      if (img) img.src = '';
+      lightboxScale = 1;
+    }
+
+    function adjustLightboxZoom(delta) {
+      lightboxScale = Math.min(4, Math.max(0.5, Number((lightboxScale + delta).toFixed(2))));
+      const img = document.getElementById('lightbox-img');
+      const label = document.getElementById('lightbox-zoom-label');
+      if (img) {
+        img.style.transform = `scale(${lightboxScale})`;
+        img.classList.toggle('cursor-zoom-out', lightboxScale > 1);
+        img.classList.toggle('cursor-zoom-in', lightboxScale <= 1);
+      }
+      if (label) label.textContent = `${Math.round(lightboxScale * 100)}%`;
+    }
+
+    function resetLightboxZoom() {
+      lightboxScale = 1;
+      adjustLightboxZoom(0);
+    }
+
+    function toggleLightboxQuickZoom() {
+      if (lightboxScale > 1) {
+        resetLightboxZoom();
+      } else {
+        adjustLightboxZoom(1);
+      }
+    }
+
+    function handleLightboxWheel(event) {
+      event.preventDefault();
+      adjustLightboxZoom(event.deltaY < 0 ? 0.25 : -0.25);
+    }
+
+    function downloadLightboxImage() {
+      const img = document.getElementById('lightbox-img');
+      if (!img || !img.src) return;
+      const link = document.createElement('a');
+      link.href = img.src;
+      link.download = lightboxFilename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('Saving image... ↓');
+    }
+
+    function initStars() {
+      const canvas = document.getElementById('starfield');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        stars = Array.from({ length: 70 }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.4 + 0.4,
+          a: Math.random() * 0.65 + 0.2,
+          s: Math.random() * 0.015 + 0.005
+        }));
+      }
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        stars.forEach(st => {
+          st.a += st.s;
+          if (st.a > 0.9 || st.a < 0.15) st.s *= -1;
+          ctx.fillStyle = `rgba(219, 232, 255, ${st.a})`;
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        requestAnimationFrame(draw);
+      }
+      resize();
+      window.addEventListener('resize', resize);
+      draw();
+    }
+
+    function googleTranslateElementInit() {
+      if (!window.google || !window.google.translate) return;
+      new window.google.translate.TranslateElement({
+        pageLanguage: 'en',
+        autoDisplay: false
+      }, 'google_translate_element');
+    }
+
+    function applySiteLanguage(mode = 'auto') {
+      const saved = localStorage.getItem('stardex_lang') || 'auto';
+      const chosen = mode === 'auto' && saved !== 'auto' && arguments.length === 0 ? saved : mode;
+      try { localStorage.setItem('stardex_lang', chosen); } catch (e) {}
+
+      const browserLang = (navigator.language || 'en').slice(0, 2).toLowerCase();
+      const targetLang = chosen === 'auto' ? browserLang : chosen;
+      const selectEl = document.getElementById('lang-switcher');
+      if (selectEl) selectEl.value = chosen;
+
+      if (!targetLang || targetLang === 'en') {
+        document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+        return;
+      }
+
+      document.cookie = `googtrans=/en/${targetLang}; path=/;`;
+      const combo = document.querySelector('.goog-te-combo');
+      if (combo) {
+        combo.value = targetLang;
+        combo.dispatchEvent(new Event('change'));
+      }
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        const lb = document.getElementById('lightbox-modal');
+        if (lb && !lb.classList.contains('hidden')) {
+          closeLightbox();
+          return;
+        }
+        closeModal('oc-modal');
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedData();
+      renderOCs('All');
+      initStars();
+      applySiteLanguage('auto');
+      if (!document.getElementById('gt-script')) {
+        const s = document.createElement('script');
+        s.id = 'gt-script';
+        s.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+        document.body.appendChild(s);
+      }
+    });
+  </script>
+</body>
+</html>
