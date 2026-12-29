@@ -1,5 +1,3 @@
-const EDITOR_PASSWORD = 'feh4ever';
-
 const DEFAULT_CREATOR_BIO = `✦ ꒰ My name is ███████, but You can call me by the name of My main Oc Ayumi
 Ayu and Feh are for friends only (but you can use Feh if you're talking abt my sona)
 
